@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Shopping v3.0 — каталог, корзина, кабинет</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%236a5ae0'/%3E%3Cpath d='M30 38h40l4 40H26z' fill='none' stroke='white' stroke-width='7'/%3E%3Cpath d='M38 38V30a12 12 0 0 1 24 0v8' fill='none' stroke='white' stroke-width='7'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <div class="bg-aurora" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  </div>
+  <div class="bg-grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" type="button" data-section="catalog">
+        <span class="brand-mark"><span class="ic-slot" data-icon="bag"></span></span>
+        <span class="brand-text">ONLINE&nbsp;SHOPPING<sup class="ver">v3.0</sup></span>
+      </button>
+      <nav class="main-nav" aria-label="Разделы">
+        <button class="nav-btn active" type="button" data-section="catalog"><span class="ic-slot" data-icon="box"></span>Каталог</button>
+        <button class="nav-btn" type="button" data-section="cart"><span class="ic-slot" data-icon="cart"></span>Корзина<span id="nav-cart-badge" class="badge hidden">0</span></button>
+        <button class="nav-btn" type="button" data-section="account"><span class="ic-slot" data-icon="user"></span>Кабинет</button>
+        <button class="nav-btn" type="button" data-section="history"><span class="ic-slot" data-icon="clock"></span>История</button>
+      </nav>
+      <button class="user-chip" type="button" id="nav-user" data-section="account">Гость</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="section-catalog" class="app-section">
+      <div class="section-head">
+        <div>
+          <h1>Каталог товаров</h1>
+          <p class="sub">Единый источник данных — catalog.json • загрузка через fetch()</p>
+        </div>
+        <div class="found-pill">Найдено: <b id="found-count">…</b></div>
+      </div>
+
+      <div class="catalog-layout">
+        <aside class="filters panel">
+          <form id="filters-form">
+            <div class="f-group">
+              <span class="f-label">Категории</span>
+              <div class="chips">
+                <button type="button" class="chip chip-all active" data-category="all">Все <span class="chip-n" data-count="all">9</span></button>
+                <button type="button" class="chip hue-el" data-category="Электроника">Электроника <span class="chip-n" data-count="Электроника">3</span></button>
+                <button type="button" class="chip hue-clo" data-category="Одежда">Одежда <span class="chip-n" data-count="Одежда">3</span></button>
+                <button type="button" class="chip hue-home" data-category="Дом">Дом <span class="chip-n" data-count="Дом">3</span></button>
+              </div>
+            </div>
+            <div class="f-group">
+              <label class="f-label" for="search-input">Поиск</label>
+              <div class="search-wrap">
+                <span class="ic-slot" data-icon="search"></span>
+                <input id="search-input" type="text" placeholder="например, лампа" autocomplete="off">
+              </div>
+            </div>
+            <div class="f-group">
+              <span class="f-label">Цена, ₽</span>
+              <div class="price-row">
+                <input id="min-price" type="number" min="0" placeholder="от 0">
+                <span>—</span>
+                <input id="max-price" type="number" min="0" placeholder="до 85 000">
+              </div>
+            </div>
+            <div class="f-actions">
+              <button id="apply-btn" type="submit" class="btn btn-primary">Применить</button>
+              <button id="reset-btn" type="button" class="btn btn-ghost">Сбросить</button>
+            </div>
+            <div class="f-group">
+              <span class="f-label">Сортировка</span>
+              <div class="sort-row">
+                <button id="sort-asc" type="button" class="btn btn-sort"><span class="ic-slot" data-icon="up"></span>По возрастанию цены</button>
+                <button id="sort-desc" type="button" class="btn btn-sort"><span class="ic-slot" data-icon="down"></span>По убыванию цены</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="detail-id-box">
+            <span class="f-label">Информация о товаре</span>
+            <div class="detail-id-row">
+              <input id="detail-id" type="number" min="1" placeholder="ID">
+              <button id="show-detail-btn" type="button" class="btn btn-ghost">Подробнее</button>
+            </div>
+            <button id="add-to-cart-btn" type="button" class="btn btn-hot wide"><span class="ic-slot" data-icon="cart"></span>Добавить в корзину</button>
+            <p id="detail-error" class="form-error hidden" aria-live="polite"></p>
+          </div>
+        </aside>
+
+        <div class="catalog-main">
+          <div id="catalog-loading" class="catalog-grid" aria-hidden="true">
+            <div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div>
+            <div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div>
+          </div>
+          <div id="catalog-error" class="empty-state panel hidden">
+            <span class="empty-ic"><span class="ic-slot" data-icon="warn"></span></span>
+            <strong>Не удалось загрузить catalog.json</strong>
+            <p id="catalog-error-text" class="muted-note"></p>
+            <button id="catalog-retry" type="button" class="btn btn-primary">Повторить загрузку</button>
+          </div>
+          <div id="catalog-list" class="catalog-grid hidden"></div>
+          <div id="catalog-empty" class="empty-state panel hidden">
+            <span class="empty-ic"><span class="ic-slot" data-icon="search"></span></span>
+            <strong>Товары не найдены</strong>
+            <p class="muted-note">Попробуйте изменить запрос или сбросить фильтры.</p>
+            <button id="empty-reset-btn" type="button" class="btn btn-ghost">Сбросить фильтры</button>
+          </div>
+          <div id="detail-block" class="detail-card hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-cart" class="app-section hidden">
+      <div class="section-head">
+        <div>
+          <h1>Корзина</h1>
+          <p class="sub">Состав покупки сохраняется в localStorage после каждой операции</p>
+        </div>
+      </div>
+      <div class="panel cart-panel">
+        <p id="cart-loading" class="muted-note">Загружаем каталог…</p>
+        <div id="cart-empty" class="empty-state hidden">
+          <span class="empty-ic"><span class="ic-slot" data-icon="cart"></span></span>
+          <strong>Корзина пуста</strong>
+          <p class="muted-note">Добавьте товары из каталога — они появятся здесь.</p>
+          <button type="button" class="btn btn-primary" data-section="catalog">Перейти в каталог</button>
+        </div>
+        <div id="cart-list"></div>
+        <div class="cart-summary">
+          <span>Позиций: <b id="cart-positions">0</b></span>
+          <span>Единиц: <b id="cart-units">0</b></span>
+          <span class="total-label">ИТОГО: <b id="cart-total">0 ₽</b></span>
+          <div class="cart-actions">
+            <button id="clear-cart-btn" type="button" class="btn btn-ghost-danger"><span class="ic-slot" data-icon="trash"></span>Очистить корзину</button>
+            <button id="checkout-btn" type="button" class="btn btn-hot">Оформить заказ<span class="ic-slot" data-icon="arrowRight"></span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-account" class="app-section hidden">
+      <div class="section-head">
+        <div>
+          <h1>Личный кабинет</h1>
+          <p class="sub">Учебный профиль • один на браузер • без паролей</p>
+        </div>
+      </div>
+
+      <div id="account-guest" class="account-grid">
+        <div class="panel auth-panel">
+          <h2>Регистрация</h2>
+          <p class="hint">Используйте только вымышленные данные, например Алексей / student@example.com.</p>
+          <form id="register-form" novalidate>
+            <label class="field"><span class="lbl">Имя</span>
+              <input id="reg-name" type="text" placeholder="Алексей" autocomplete="off">
+            </label>
+            <label class="field"><span class="lbl">Email</span>
+              <input id="reg-email" type="email" placeholder="student@example.com" autocomplete="off">
+            </label>
+            <p id="register-error" class="form-error hidden" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary wide">Создать профиль</button>
+          </form>
+        </div>
+        <div class="panel auth-panel" id="login-panel">
+          <h2>Вход</h2>
+          <p class="hint" id="login-hint">Введите email учебного профиля.</p>
+          <form id="login-form" novalidate>
+            <label class="field"><span class="lbl">Email</span>
+              <input id="login-email" type="email" placeholder="student@example.com" autocomplete="off">
+            </label>
+            <p id="login-error" class="form-error hidden" aria-live="polite"></p>
+            <button type="submit" class="btn btn-primary wide">Войти</button>
+          </form>
+        </div>
+        <div class="demo-note">
+          <span class="ic-slot" data-icon="lock"></span>
+          <span><b>Демонстрационный вход.</b> Проверка email лишь имитирует авторизацию и не является безопасной. Не вводите реальные пароли, паспортные или банковские данные. Настоящую проверку доступа Later выполняет сервер (ТЗ №4).</span>
+        </div>
+      </div>
+
+      <div id="account-user" class="hidden">
+        <div class="panel profile-card">
+          <div class="profile-head">
+            <span class="avatar" id="account-avatar">А</span>
+            <div>
+              <h2 id="account-name">—</h2>
+              <p class="muted" id="account-email">—</p>
+            </div>
+            <span class="profile-tag">Учебный профиль</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="stat-ic hue-el"><span class="ic-slot" data-icon="box"></span></span><span class="stat-val" id="account-orders">0</span><span class="stat-lbl">Заказов</span></div>
+            <div class="stat"><span class="stat-ic hue-home"><span class="ic-slot" data-icon="card"></span></span><span class="stat-val" id="account-spent">0 ₽</span><span class="stat-lbl">Сумма покупок</span></div>
+            <div class="stat"><span class="stat-ic hue-clo"><span class="ic-slot" data-icon="clock"></span></span><span class="stat-val stat-val-sm" id="account-last">—</span><span class="stat-lbl">Последняя покупка</span></div>
+          </div>
+          <p id="account-no-orders" class="muted-note">У вас пока нет заказов</p>
+          <div class="profile-actions">
+            <button type="button" class="btn btn-primary" data-section="catalog">К покупкам</button>
+            <button type="button" class="btn btn-ghost" data-section="history"><span class="ic-slot" data-icon="clock"></span>История заказов</button>
+            <button type="button" class="btn btn-ghost-danger" id="logout-btn"><span class="ic-slot" data-icon="logout"></span>Выйти</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-checkout" class="app-section hidden">
+      <div class="section-head">
+        <div>
+          <h1>Оформление заказа</h1>
+          <p class="sub">Учебная имитация — реальная оплата не выполняется</p>
+        </div>
+      </div>
+      <div class="checkout-layout">
+        <div class="panel checkout-summary">
+          <h2>Ваш заказ</h2>
+          <div id="checkout-items"></div>
+          <div class="checkout-total-row"><span>Предварительный итог</span><b id="checkout-total">0 ₽</b></div>
+          <p class="hint">При подтверждении итог заново пересчитывается по исходным ценам каталога.</p>
+        </div>
+        <form id="checkout-form" class="panel checkout-form" novalidate>
+          <label class="field"><span class="lbl">Имя получателя</span>
+            <input id="checkout-name" type="text" placeholder="Алексей" autocomplete="off">
+          </label>
+          <label class="field"><span class="lbl">Адрес доставки</span>
+            <input id="checkout-address" type="text" placeholder="Учебная, 10" autocomplete="off">
+          </label>
+          <fieldset class="pay-field">
+            <legend class="lbl">Способ оплаты</legend>
+            <div class="pay-grid">
+              <label class="pay-option pay-debit">
+                <input type="radio" name="payment" value="Debit">
+                <span class="pay-tile"><span class="ic-slot" data-icon="card"></span><b>Debit</b><small>Собственные средства</small></span>
+              </label>
+              <label class="pay-option pay-credit">
+                <input type="radio" name="payment" value="Credit">
+                <span class="pay-tile"><span class="ic-slot" data-icon="credit"></span><b>Credit</b><small>Кредитные средства</small></span>
+              </label>
+            </div>
+          </fieldset>
+          <p class="hint">Debit/Credit — учебный выбор. Балансы, лимиты, проценты и списания выполняет Java Backend на этапе №4.</p>
+          <p id="checkout-error" class="form-error hidden" aria-live="polite"></p>
+          <div class="checkout-actions">
+            <button type="button" class="btn btn-ghost" data-section="cart"><span class="ic-slot" data-icon="arrowLeft"></span>Назад в корзину</button>
+            <button type="submit" class="btn btn-hot"><span class="ic-slot" data-icon="check"></span>Подтвердить заказ</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="section-history" class="app-section hidden">
+      <div class="section-head">
+        <div>
+          <h1>История заказов</h1>
+          <p class="sub">Заказы текущего профиля • новые сверху • снимок данных на момент оформления</p>
+        </div>
+      </div>
+      <div id="history-success" class="success-banner hidden"></div>
+      <div id="history-locked" class="empty-state panel">
+        <span class="empty-ic"><span class="ic-slot" data-icon="lock"></span></span>
+        <strong>История доступна после учебного входа</strong>
+        <p class="muted-note">Войдите по email учебного профиля, чтобы увидеть свои заказы.</p>
+        <button type="button" class="btn btn-primary" data-section="account">Войти в кабинет</button>
+      </div>
+      <div id="history-empty" class="empty-state panel hidden">
+        <span class="empty-ic"><span class="ic-slot" data-icon="box"></span></span>
+        <strong>У вас пока нет заказов</strong>
+        <p class="muted-note">Оформите первый заказ — он появится здесь и сохранится после перезагрузки.</p>
+        <button type="button" class="btn btn-primary" data-section="catalog">К покупкам</button>
+      </div>
+      <div id="history-list"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    ONLINE SHOPPING v3.0 • учебный проект • JS &amp; DOM • данные: catalog.json + localStorage • оплата — имитация
+  </footer>
+
+  <div id="message" class="toast-stack" aria-live="polite"></div>
+  <noscript><div class="noscript">Для работы магазина включите JavaScript.</div></noscript>
+</body>
+</html>
