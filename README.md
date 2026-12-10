@@ -1,9 +1,4 @@
-# Online Shopping v3.0 — ТЗ №3
-
-**Дисциплина:** JavaScript
-**Студент:** Фамилия Имя Отчество
-**Группа:** [Номер группы]
-**Вариант:** ТЗ №3 — User Account & Checkout
+# Online Shopping v3.0 — ТЗ №3 JavaScript
 
 ## Состав проекта
 
