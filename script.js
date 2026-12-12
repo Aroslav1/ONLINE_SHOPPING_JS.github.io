@@ -358,6 +358,11 @@ loginForm.addEventListener('submit', (e) => {
 });
 
 document.getElementById('logout-btn').addEventListener('click', () => {
+    // Отключаем автоматический повторный вход через Google
+    if (profile && profile.authProvider === 'google' &&
+        window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+    }
     isLoggedIn = false;
     renderAccount();
     showMessage('Вы вышли из аккаунта.');
@@ -371,6 +376,16 @@ function renderAccount() {
         userBlock.classList.remove('hidden');
         accountNameEl.textContent = profile.name;
         accountEmailEl.textContent = profile.email;
+
+        const avatarEl = document.getElementById('account-avatar');
+        if (profile.picture) {
+            avatarEl.src = profile.picture;
+            avatarEl.classList.remove('hidden');
+        } else {
+            avatarEl.removeAttribute('src');
+            avatarEl.classList.add('hidden');
+        }
+
         const userOrders = orders.filter(o => o.userEmail === profile.email);
         accountOrdersEl.textContent = userOrders.length;
         if (userOrders.length === 0) {
@@ -667,3 +682,107 @@ function init() {
 }
 
 init();
+
+/* ============================================================
+   Вход / регистрация через Google (OAuth 2.0 / OpenID Connect)
+   Google Identity Services (GIS)
+   ============================================================ */
+
+// OAuth Client ID из Google Cloud Console (публичный, не секрет)
+const GOOGLE_CLIENT_ID = '337846455930-vt15eocdn7sj2udgvk1fejoqiodqq703.apps.googleusercontent.com';
+
+const googleBtnEl = document.getElementById('google-btn');
+const googleAuthError = document.getElementById('google-auth-error');
+
+// Декодирование payload ID-токена (JWT), с поддержкой UTF-8 (кириллица в имени)
+function decodeJwtPayload(jwt) {
+    const base64Url = jwt.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
+    const bytes = Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+}
+
+// Callback: Google возвращает сюда ID-токен после успешного входа
+function handleGoogleCredential(response) {
+    googleAuthError.classList.add('hidden');
+    try {
+        if (!response || !response.credential) {
+            throw new Error('Google не вернул ID-токен.');
+        }
+        const payload = decodeJwtPayload(response.credential);
+
+        // Базовые проверки токена. ВНИМАНИЕ: это учебный frontend без backend,
+        // поэтому подпись токена здесь не проверяется. В реальном проекте
+        // проверку подписи обязан выполнять сервер!
+        const validIssuer = payload.iss === 'https://accounts.google.com'
+            || payload.iss === 'accounts.google.com';
+        if (!validIssuer) throw new Error('Неверный издатель токена.');
+        if (payload.aud !== GOOGLE_CLIENT_ID) throw new Error('Токен выдан для другого приложения.');
+        if (!payload.exp || payload.exp * 1000 < Date.now()) throw new Error('Токен истёк, попробуйте ещё раз.');
+        if (!payload.email || !payload.email_verified) throw new Error('Email аккаунта Google не подтверждён.');
+
+        const email = payload.email.trim().toLowerCase();
+        const isNewUser = !profile || profile.email !== email;
+
+        // Регистрация (если профиля нет) или вход в существующий профиль.
+        // Заказы привязаны к email, поэтому история не теряется.
+        profile = {
+            name: payload.name || payload.given_name || email.split('@')[0],
+            email: email,
+            picture: payload.picture || null,
+            googleId: payload.sub,
+            authProvider: 'google'
+        };
+        saveProfile();
+        isLoggedIn = true;
+        renderAccount();
+        showMessage(isNewUser
+            ? 'Регистрация через Google выполнена! Добро пожаловать, ' + profile.name + '.'
+            : 'Вход через Google выполнен. Добро пожаловать, ' + profile.name + '!');
+    } catch (err) {
+        showFormError(googleAuthError, 'Ошибка входа через Google: ' + err.message);
+    }
+}
+
+function initGoogleAuth() {
+    google.accounts.id.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true
+    });
+    google.accounts.id.renderButton(googleBtnEl, {
+        type: 'standard',
+        theme: 'outline',
+        size: 'large',
+        text: 'signin_with',
+        shape: 'rectangular',
+        logo_alignment: 'left',
+        width: 260,
+        locale: 'ru'
+    });
+}
+
+// Скрипт GIS подключён с async defer — дожидаемся его загрузки
+(function waitForGoogleLibrary() {
+    if (location.protocol === 'file:') {
+        showFormError(googleAuthError, 'Вход через Google работает только через http(s). Запустите Live Server или python -m http.server.');
+        return;
+    }
+    let attempts = 0;
+    const timer = setInterval(() => {
+        attempts += 1;
+        if (window.google && google.accounts && google.accounts.id) {
+            clearInterval(timer);
+            try {
+                initGoogleAuth();
+            } catch (err) {
+                showFormError(googleAuthError, 'Не удалось инициализировать Google Sign-In: ' + err.message);
+            }
+        } else if (attempts >= 50) { // ~10 секунд ожидания
+            clearInterval(timer);
+            showFormError(googleAuthError, 'Не удалось загрузить Google Sign-In. Проверьте интернет или блокировщик рекламы.');
+        }
+    }, 200);
+})();
