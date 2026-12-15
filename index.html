@@ -3,19 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping v3.0</title>
+    <title>Online Shopping v4.0</title>
     <link rel="stylesheet" href="style.css">
     <!-- Google Identity Services (Sign in with Google) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
-<h1>Online Shopping v3.0</h1>
+<h1>Online Shopping v4.0</h1>
 
 <nav class="main-nav">
     <button id="nav-catalog" class="nav-btn active">Каталог</button>
     <button id="nav-cart" class="nav-btn">Корзина</button>
     <button id="nav-account" class="nav-btn">Личный кабинет</button>
+    <button id="nav-bank" class="nav-btn">Банк</button>
     <button id="nav-history" class="nav-btn">История заказов</button>
 </nav>
 
@@ -129,7 +130,65 @@
         <p><strong>Email:</strong> <span id="account-email"></span></p>
         <p><strong>Заказов:</strong> <span id="account-orders-count">0</span></p>
         <p id="account-no-orders" class="hidden">У вас пока нет заказов</p>
+        <button id="account-bank-btn">Банк</button>
         <button id="logout-btn">Выйти</button>
+    </div>
+</section>
+
+<!-- ===== ТЗ №4: раздел «Банк» ===== -->
+<section id="section-bank" class="hidden">
+    <h2>Банк — учебные счета</h2>
+    <div id="bank-guest-block">
+        <p>Банковские операции доступны только после учебного входа.</p>
+        <button id="bank-login-btn">Перейти ко входу</button>
+    </div>
+    <div id="bank-error-block" class="error hidden"></div>
+    <div id="bank-content" class="hidden">
+        <p><strong>Владелец счетов:</strong> <span id="bank-owner-email"></span></p>
+        <div class="bank-cards">
+            <div class="bank-card">
+                <h3>Debit Account</h3>
+                <p>Баланс: <strong id="bank-debit-balance" class="bank-sum">0 ₽</strong></p>
+                <form id="topup-form" novalidate>
+                    <label>Сумма, ₽:
+                        <input type="text" id="topup-amount" inputmode="numeric" placeholder="например, 5000">
+                    </label>
+                    <button type="submit">Пополнить</button>
+                </form>
+                <div id="topup-error" class="error hidden"></div>
+            </div>
+            <div class="bank-card">
+                <h3>Credit Account</h3>
+                <p>Кредитный лимит: <strong id="bank-credit-limit">0 ₽</strong></p>
+                <p>Задолженность: <strong id="bank-credit-debt">0 ₽</strong></p>
+                <p>Доступный кредит: <strong id="bank-credit-available" class="bank-sum">0 ₽</strong></p>
+                <p class="bank-hint">При каждом новом использовании кредита начисляется разовая надбавка 10%
+                    (округляется до целого рубля и сразу входит в долг). Это учебная имитация, не реальный банк.</p>
+            </div>
+        </div>
+        <div class="bank-transfers">
+            <h3>Переводы между счетами</h3>
+            <form id="credit-to-debit-form" novalidate>
+                <label>Сумма, ₽:
+                    <input type="text" id="credit-to-debit-amount" inputmode="numeric" placeholder="например, 2000">
+                </label>
+                <button type="submit">Credit → Debit</button>
+            </form>
+            <div id="credit-to-debit-error" class="error hidden"></div>
+            <form id="debit-to-credit-form" novalidate>
+                <label>Сумма, ₽:
+                    <input type="text" id="debit-to-credit-amount" inputmode="numeric" placeholder="например, 1000">
+                </label>
+                <button type="submit">Debit → Credit (погасить долг)</button>
+            </form>
+            <div id="debit-to-credit-error" class="error hidden"></div>
+        </div>
+        <div class="bank-history">
+            <h3>История операций</h3>
+            <p id="bank-tx-summary" class="hidden"></p>
+            <div id="bank-tx-list"></div>
+            <p id="bank-tx-empty" class="hidden">Операций пока нет</p>
+        </div>
     </div>
 </section>
 
