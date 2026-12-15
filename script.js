@@ -51,17 +51,20 @@ const messageEl = document.getElementById('message');
 const sectionCatalog = document.getElementById('section-catalog');
 const sectionCart = document.getElementById('section-cart');
 const sectionAccount = document.getElementById('section-account');
+const sectionBank = document.getElementById('section-bank');
 const sectionHistory = document.getElementById('section-history');
 
 const navCatalog = document.getElementById('nav-catalog');
 const navCart = document.getElementById('nav-cart');
 const navAccount = document.getElementById('nav-account');
+const navBank = document.getElementById('nav-bank');
 const navHistory = document.getElementById('nav-history');
 
 const STORAGE_KEYS = {
     profile: 'os_profile',
     cart: 'os_cart',
-    orders: 'os_orders'
+    orders: 'os_orders',
+    bank: 'os_bank'   // ТЗ №4: единый ключ банковского состояния
 };
 
 async function loadCatalog() {
@@ -123,10 +126,12 @@ function switchSection(section) {
     sectionCatalog.classList.add('hidden');
     sectionCart.classList.add('hidden');
     sectionAccount.classList.add('hidden');
+    sectionBank.classList.add('hidden');
     sectionHistory.classList.add('hidden');
     navCatalog.classList.remove('active');
     navCart.classList.remove('active');
     navAccount.classList.remove('active');
+    navBank.classList.remove('active');
     navHistory.classList.remove('active');
     section.classList.remove('hidden');
 }
@@ -330,6 +335,7 @@ registerForm.addEventListener('submit', (e) => {
     profile = { name: name, email: email };
     saveProfile();
     isLoggedIn = true;
+    ensureBankOnLogin();   // ТЗ №4: создать счета один раз при первом входе
     renderAccount();
     showMessage('Регистрация успешна! Добро пожаловать, ' + name + '.');
     registerForm.reset();
@@ -352,6 +358,7 @@ loginForm.addEventListener('submit', (e) => {
         return;
     }
     isLoggedIn = true;
+    ensureBankOnLogin();   // ТЗ №4: восстановить счета или создать при первом входе
     renderAccount();
     showMessage('Вход выполнен. Добро пожаловать, ' + profile.name + '!');
     loginForm.reset();
@@ -365,6 +372,7 @@ document.getElementById('logout-btn').addEventListener('click', () => {
     }
     isLoggedIn = false;
     renderAccount();
+    renderBank();          // ТЗ №4: гостю банк недоступен
     showMessage('Вы вышли из аккаунта.');
     switchSection(sectionCatalog);
     navCatalog.classList.add('active');
@@ -499,7 +507,7 @@ checkoutForm.addEventListener('submit', (e) => {
         items: itemsSnapshot,
         total: total,
         paymentMethod: paymentMethod,
-        status: 'DEMO_CREATED'
+        status: 'DEMO_CREATED'   // ТЗ №4: списания при оформлении нет, оплата — отдельно
     };
     orders.push(order);
     saveOrders();
@@ -509,7 +517,7 @@ checkoutForm.addEventListener('submit', (e) => {
     renderAccount();
     checkoutFormBlock.classList.add('hidden');
     checkoutForm.reset();
-    showMessage(`Учебный заказ создан. Оплата не выполнялась. Заказ №${newOrderId} на ${formatPrice(total)} ₽.`);
+    showMessage(`Учебный заказ создан. Оплата не выполнялась. Заказ №${newOrderId} на ${formatPrice(total)} ₽. Оплатите его в «Истории заказов».`);
 });
 
 function renderHistory() {
@@ -537,15 +545,22 @@ function renderHistory() {
             itemsHtml += `<li>${item.name} × ${item.quantity} = ${formatPrice(item.price * item.quantity)} ₽</li>`;
         });
         itemsHtml += '</ul>';
+        // ТЗ №4: статус вычисляется по банковской истории, а не хранится в заказе
+        const displayStatus = getOrderDisplayStatus(order);
+        const isPaid = displayStatus === 'DEMO_PAID';
+        const payButtonHtml = isPaid ? '' :
+            `<button class="pay-order-btn" data-order-id="${order.id}">Оплатить (${order.paymentMethod})</button>`;
         card.innerHTML = `
             <div class="order-header">
                 <strong>Заказ №${order.id}</strong>
                 <span>${dateStr}</span>
-                <span class="order-status">${order.status}</span>
+                <span class="order-status ${isPaid ? 'paid' : 'unpaid'}">${displayStatus}</span>
                 <span class="order-payment">${order.paymentMethod}</span>
             </div>
             ${itemsHtml}
             <div class="order-total">Итого: ${formatPrice(order.total)} ₽</div>
+            ${payButtonHtml}
+            <div id="pay-error-${order.id}" class="error hidden"></div>
         `;
         historyListEl.appendChild(card);
     });
@@ -736,6 +751,7 @@ function handleGoogleCredential(response) {
         };
         saveProfile();
         isLoggedIn = true;
+        ensureBankOnLogin();   // ТЗ №4: счета создаются один раз / восстанавливаются
         renderAccount();
         showMessage(isNewUser
             ? 'Регистрация через Google выполнена! Добро пожаловать, ' + profile.name + '.'
@@ -786,3 +802,445 @@ function initGoogleAuth() {
         }
     }, 200);
 })();
+
+/* ============================================================
+   ТЗ №4 — BANKING & PAYMENT SYSTEM (учебная имитация)
+   Разделение ответственности (SOLID):
+   - проверки:  checkBankAccess, parseAmount, getBankStateError
+   - расчёты:   calcCreditInterest, getAvailableCredit, buildNextBankState
+   - хранение:  loadBankState, commitBankState (одна запись os_bank)
+   - вывод:     renderBank, renderBankTransactions, renderHistory
+   ============================================================ */
+
+// Фиксированные типы операций и способов оплаты (аналог Java Enums)
+const TX_TYPES = Object.freeze({
+    TOP_UP: 'TOP_UP',
+    CREDIT_TO_DEBIT: 'CREDIT_TO_DEBIT',
+    DEBIT_TO_CREDIT: 'DEBIT_TO_CREDIT',
+    PAYMENT_DEBIT: 'PAYMENT_DEBIT',
+    PAYMENT_CREDIT: 'PAYMENT_CREDIT'
+});
+
+const TX_LABELS = Object.freeze({
+    TOP_UP: 'Пополнение',
+    CREDIT_TO_DEBIT: 'Credit → Debit',
+    DEBIT_TO_CREDIT: 'Debit → Credit (погашение)',
+    PAYMENT_DEBIT: 'Оплата заказа (Debit)',
+    PAYMENT_CREDIT: 'Оплата заказа (Credit)'
+});
+
+const PAYMENT_METHODS = Object.freeze(['Debit', 'Credit']);
+const BANK_START_DEBIT = 10000;      // стартовые собственные средства, ₽
+const BANK_CREDIT_LIMIT = 30000;     // максимальный долг с процентами, ₽
+const CREDIT_INTEREST_RATE = 0.10;   // разовая надбавка 10% за использование кредита
+
+let bank = null;            // банковское состояние в памяти (единый источник — os_bank)
+let bankLoadError = null;   // текст ошибки чтения os_bank; блокирует операции и перезапись
+
+// DOM раздела «Банк»
+const bankGuestBlock = document.getElementById('bank-guest-block');
+const bankErrorBlock = document.getElementById('bank-error-block');
+const bankContent = document.getElementById('bank-content');
+const bankOwnerEmailEl = document.getElementById('bank-owner-email');
+const bankDebitBalanceEl = document.getElementById('bank-debit-balance');
+const bankCreditLimitEl = document.getElementById('bank-credit-limit');
+const bankCreditDebtEl = document.getElementById('bank-credit-debt');
+const bankCreditAvailableEl = document.getElementById('bank-credit-available');
+const bankTxListEl = document.getElementById('bank-tx-list');
+const bankTxEmptyEl = document.getElementById('bank-tx-empty');
+const bankTxSummaryEl = document.getElementById('bank-tx-summary');
+
+// --- Модель: начальное состояние (создаётся один раз при первом входе) ---
+function createInitialBankState(email) {
+    return {
+        userEmail: email,
+        debitBalance: BANK_START_DEBIT,
+        creditLimit: BANK_CREDIT_LIMIT,
+        creditDebt: 0,
+        transactions: []
+    };
+}
+
+// --- Проверка целостности состояния (при чтении и перед сохранением) ---
+function getBankStateError(s) {
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return 'запись не является объектом';
+    if (typeof s.userEmail !== 'string' || s.userEmail === '') return 'не указан владелец счетов';
+    for (const field of ['debitBalance', 'creditLimit', 'creditDebt']) {
+        if (!Number.isSafeInteger(s[field]) || s[field] < 0) return `поле ${field} повреждено`;
+    }
+    if (s.creditLimit <= 0) return 'некорректный кредитный лимит';
+    if (s.creditDebt > s.creditLimit) return 'задолженность превышает лимит';
+    if (!Array.isArray(s.transactions)) return 'история операций повреждена';
+    const seenIds = new Set();
+    const paidOrderIds = new Set();
+    for (const t of s.transactions) {
+        if (!t || typeof t !== 'object') return 'запись операции повреждена';
+        if (!Number.isSafeInteger(t.id) || t.id <= 0 || seenIds.has(t.id)) return 'некорректный номер операции';
+        seenIds.add(t.id);
+        if (!Object.values(TX_TYPES).includes(t.type)) return 'неизвестный тип операции';
+        if (typeof t.createdAt !== 'string') return 'некорректная дата операции';
+        if (!Number.isSafeInteger(t.amount) || t.amount <= 0) return 'некорректная сумма операции';
+        if (!Number.isSafeInteger(t.interest) || t.interest < 0) return 'некорректные проценты';
+        if (t.orderId !== null && !Number.isSafeInteger(t.orderId)) return 'некорректный номер заказа';
+        if (!Number.isSafeInteger(t.debitAfter) || t.debitAfter < 0) return 'некорректный снимок Debit';
+        if (!Number.isSafeInteger(t.debtAfter) || t.debtAfter < 0) return 'некорректный снимок долга';
+        if (t.type === TX_TYPES.PAYMENT_DEBIT || t.type === TX_TYPES.PAYMENT_CREDIT) {
+            if (t.orderId === null || paidOrderIds.has(t.orderId)) return 'обнаружена повторная оплата заказа';
+            paidOrderIds.add(t.orderId);
+        }
+    }
+    return null;
+}
+
+// --- Хранение: чтение os_bank. Повреждённые данные НЕ перезаписываем ---
+function loadBankState() {
+    bank = null;
+    bankLoadError = null;
+    let raw = null;
+    try {
+        raw = localStorage.getItem(STORAGE_KEYS.bank);
+    } catch (e) {
+        bankLoadError = 'Нет доступа к localStorage: ' + e.message;
+        return;
+    }
+    if (raw === null) return; // счетов ещё нет — создадим при первом входе
+    try {
+        const parsed = JSON.parse(raw);
+        const err = getBankStateError(parsed);
+        if (err) throw new Error(err);
+        bank = parsed;
+    } catch (e) {
+        bank = null;
+        bankLoadError = 'Данные os_bank повреждены (' + e.message + '). Сохранённые счета не изменены, операции заблокированы.';
+        showMessage('Ошибка чтения банковских данных. Счета не перезаписаны.');
+    }
+}
+
+// --- Инициализация один раз: при входе, если сохранённых счетов нет ---
+function ensureBankOnLogin() {
+    if (!isLoggedIn || !profile) return;
+    if (bankLoadError) { renderBank(); return; } // не выдаём стартовые 10 000 поверх повреждённой записи
+    if (bank === null) {
+        const initial = createInitialBankState(profile.email);
+        if (commitBankState(initial)) {
+            showMessage(`Учебные счета созданы: Debit ${formatPrice(BANK_START_DEBIT)} ₽, доступный кредит ${formatPrice(BANK_CREDIT_LIMIT)} ₽.`);
+        }
+        return;
+    }
+    if (bank.userEmail !== profile.email) {
+        showMessage('Внимание: сохранённые счета принадлежат другому профилю. Операции недоступны.');
+    }
+    renderBank();
+}
+
+// --- Проверка доступа: вход + существование счетов + принадлежность профилю ---
+function checkBankAccess() {
+    if (!isLoggedIn || !profile) {
+        return { ok: false, error: 'Банковские операции доступны только после учебного входа.' };
+    }
+    if (bankLoadError) return { ok: false, error: bankLoadError };
+    if (!bank) return { ok: false, error: 'Учебные счета не инициализированы. Выйдите и войдите снова.' };
+    if (bank.userEmail !== profile.email) {
+        return { ok: false, error: 'Счета принадлежат другому профилю (' + bank.userEmail + '). Операции недоступны.' };
+    }
+    return { ok: true };
+}
+
+// --- Общая проверка суммы: только целые положительные безопасные числа ---
+function parseAmount(raw) {
+    const trimmed = String(raw).trim();
+    if (trimmed === '') {
+        return { ok: false, error: 'Введите сумму.' };
+    }
+    const value = Number(trimmed);
+    if (Number.isNaN(value)) {
+        return { ok: false, error: 'Сумма должна быть числом, например 500 или 2500.' };
+    }
+    if (!Number.isSafeInteger(value)) {
+        return { ok: false, error: 'Допускаются только целые числа в безопасном диапазоне: без дробей, Infinity и переполнения.' };
+    }
+    if (value <= 0) {
+        return { ok: false, error: 'Сумма должна быть положительной (больше нуля).' };
+    }
+    return { ok: true, value: value };
+}
+
+// --- Расчёты ---
+function calcCreditInterest(amount) {
+    return Math.round(amount * CREDIT_INTEREST_RATE); // разовые 10%, округление до целого рубля
+}
+
+function getAvailableCredit() {
+    return bank.creditLimit - bank.creditDebt; // вычисляемая величина, отдельно не хранится
+}
+
+// --- Чистая функция: проверки ограничений + расчёт НОВОГО состояния.
+//     Текущий bank не изменяется: при ошибке счета остаются прежними. ---
+function buildNextBankState(type, amount, orderId = null) {
+    const debit = bank.debitBalance;
+    const debt = bank.creditDebt;
+    const limit = bank.creditLimit;
+    let newDebit = debit;
+    let newDebt = debt;
+    let interest = 0;
+
+    switch (type) {
+        case TX_TYPES.TOP_UP:
+            newDebit = debit + amount;
+            break;
+
+        case TX_TYPES.CREDIT_TO_DEBIT:
+        case TX_TYPES.PAYMENT_CREDIT: {
+            interest = calcCreditInterest(amount);
+            const growth = amount + interest; // прирост задолженности = сумма + проценты
+            if (growth > limit - debt) {
+                return {
+                    ok: false,
+                    error: `Недостаточно доступного кредита: с процентами нужно ${formatPrice(growth)} ₽ ` +
+                           `(проценты ${formatPrice(interest)} ₽), доступно ${formatPrice(limit - debt)} ₽.`
+                };
+            }
+            newDebt = debt + growth;
+            if (type === TX_TYPES.CREDIT_TO_DEBIT) newDebit = debit + amount;
+            break;
+        }
+
+        case TX_TYPES.DEBIT_TO_CREDIT:
+            if (debt === 0) {
+                return { ok: false, error: 'Задолженности нет — погашение недоступно.' };
+            }
+            if (amount > debit) {
+                return { ok: false, error: 'Недостаточно средств на Debit для погашения.' };
+            }
+            if (amount > debt) {
+                return { ok: false, error: `Сумма превышает текущую задолженность (${formatPrice(debt)} ₽).` };
+            }
+            newDebit = debit - amount;
+            newDebt = debt - amount; // новые проценты при погашении не начисляются
+            break;
+
+        case TX_TYPES.PAYMENT_DEBIT:
+            if (amount > debit) {
+                return {
+                    ok: false,
+                    error: `Недостаточно средств на Debit: нужно ${formatPrice(amount)} ₽, доступно ${formatPrice(debit)} ₽.`
+                };
+            }
+            newDebit = debit - amount;
+            break;
+
+        default:
+            return { ok: false, error: 'Неизвестный тип операции.' };
+    }
+
+    // Контроль целостности итоговых сумм
+    if (!Number.isSafeInteger(newDebit) || newDebit < 0) {
+        return { ok: false, error: 'Операция отклонена: итоговый баланс Debit выходит за допустимые границы.' };
+    }
+    if (!Number.isSafeInteger(newDebt) || newDebt < 0 || newDebt > limit) {
+        return { ok: false, error: 'Операция отклонена: задолженность выходит за допустимые границы (0…30 000 ₽).' };
+    }
+
+    const tx = {
+        id: bank.transactions.reduce((max, t) => Math.max(max, t.id), 0) + 1,
+        createdAt: new Date().toISOString(),
+        type: type,
+        amount: amount,
+        interest: interest,
+        orderId: orderId,
+        debitAfter: newDebit,
+        debtAfter: newDebt
+    };
+
+    const nextState = {
+        userEmail: bank.userEmail,
+        debitBalance: newDebit,
+        creditLimit: limit,
+        creditDebt: newDebt,
+        transactions: bank.transactions.concat(tx)
+    };
+    return { ok: true, state: nextState };
+}
+
+// --- Хранение: сначала проверяем и сохраняем одной записью,
+//     и только после успеха обновляем память и интерфейс ---
+function commitBankState(nextState) {
+    const integrityError = getBankStateError(nextState);
+    if (integrityError) {
+        showMessage('Операция отклонена: ' + integrityError);
+        return false;
+    }
+    try {
+        localStorage.setItem(STORAGE_KEYS.bank, JSON.stringify(nextState));
+    } catch (e) {
+        showMessage('Ошибка сохранения банковского состояния: ' + e.message + '. Операция отменена.');
+        return false;
+    }
+    bank = nextState;
+    renderBank();
+    renderHistory(); // статусы заказов могли измениться (оплата)
+    return true;
+}
+
+// --- Оплата заказа (кнопка «Оплатить» в истории заказов) ---
+function isOrderPaid(order) {
+    return Boolean(bank) && bank.userEmail === order.userEmail &&
+        bank.transactions.some(t =>
+            (t.type === TX_TYPES.PAYMENT_DEBIT || t.type === TX_TYPES.PAYMENT_CREDIT) &&
+            t.orderId === order.id);
+}
+
+function getOrderDisplayStatus(order) {
+    // DEMO_PAID только при наличии успешной банковской операции с этим orderId
+    return isOrderPaid(order) ? 'DEMO_PAID' : 'DEMO_CREATED';
+}
+
+function payOrder(orderId) {
+    const errEl = document.getElementById('pay-error-' + orderId);
+    if (errEl) errEl.classList.add('hidden');
+    const fail = (msg) => {
+        if (errEl) showFormError(errEl, msg);
+        else showMessage(msg);
+    };
+
+    const access = checkBankAccess();
+    if (!access.ok) { fail(access.error); return; }
+
+    const order = orders.find(o => o.id === orderId);
+    if (!order) { fail('Заказ не найден.'); return; }
+    if (order.userEmail !== profile.email) { fail('Заказ принадлежит другому профилю.'); return; }
+    if (isOrderPaid(order)) { fail('Заказ уже оплачен. Повторная оплата запрещена.'); return; }
+    if (!PAYMENT_METHODS.includes(order.paymentMethod)) { fail('Недопустимый способ оплаты заказа.'); return; }
+
+    // Сумму берём из сохранённого заказа, а не из текста на экране
+    const amount = order.total;
+    if (!Number.isSafeInteger(amount) || amount <= 0) { fail('Некорректная сумма заказа.'); return; }
+
+    const type = order.paymentMethod === 'Debit' ? TX_TYPES.PAYMENT_DEBIT : TX_TYPES.PAYMENT_CREDIT;
+    const result = buildNextBankState(type, amount, order.id);
+    if (!result.ok) { fail(result.error); return; }
+    if (!commitBankState(result.state)) { fail('Операция отменена: не удалось сохранить состояние.'); return; }
+
+    showMessage(`Учебная оплата выполнена. Заказ №${order.id} • ${formatPrice(amount)} ₽ (${order.paymentMethod}).`);
+}
+
+historyListEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pay-order-btn');
+    if (!btn) return;
+    payOrder(Number(btn.dataset.orderId));
+});
+
+// --- Ручные операции: общая обработка форм с проверкой суммы ---
+function handleBankForm(formId, inputId, errorId, type, successText) {
+    const form = document.getElementById(formId);
+    const input = document.getElementById(inputId);
+    const errorEl = document.getElementById(errorId);
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        errorEl.classList.add('hidden');
+        const access = checkBankAccess();
+        if (!access.ok) { showFormError(errorEl, access.error); return; }
+        const parsed = parseAmount(input.value);
+        if (!parsed.ok) { showFormError(errorEl, parsed.error); return; }
+        const result = buildNextBankState(type, parsed.value, null);
+        if (!result.ok) { showFormError(errorEl, result.error); return; }
+        if (!commitBankState(result.state)) {
+            showFormError(errorEl, 'Не удалось сохранить состояние. Операция отменена.');
+            return;
+        }
+        input.value = '';
+        showMessage(successText(parsed.value, result.state));
+    });
+}
+
+handleBankForm('topup-form', 'topup-amount', 'topup-error', TX_TYPES.TOP_UP,
+    (v) => `Пополнение выполнено: +${formatPrice(v)} ₽ на Debit.`);
+
+handleBankForm('credit-to-debit-form', 'credit-to-debit-amount', 'credit-to-debit-error', TX_TYPES.CREDIT_TO_DEBIT,
+    (v, s) => {
+        const t = s.transactions[s.transactions.length - 1];
+        return `Перевод выполнен: +${formatPrice(v)} ₽ на Debit; долг +${formatPrice(v + t.interest)} ₽ (проценты ${formatPrice(t.interest)} ₽).`;
+    });
+
+handleBankForm('debit-to-credit-form', 'debit-to-credit-amount', 'debit-to-credit-error', TX_TYPES.DEBIT_TO_CREDIT,
+    (v) => `Погашение выполнено: задолженность уменьшена на ${formatPrice(v)} ₽.`);
+
+// --- Вывод: карточки счетов и история операций ---
+function renderBank() {
+    bankErrorBlock.classList.add('hidden');
+    if (!isLoggedIn || !profile) {
+        bankGuestBlock.classList.remove('hidden');
+        bankContent.classList.add('hidden');
+        return;
+    }
+    bankGuestBlock.classList.add('hidden');
+    const access = checkBankAccess();
+    if (!access.ok) {
+        bankContent.classList.add('hidden');
+        showFormError(bankErrorBlock, access.error);
+        return;
+    }
+    bankContent.classList.remove('hidden');
+    bankOwnerEmailEl.textContent = bank.userEmail;
+    bankDebitBalanceEl.textContent = formatPrice(bank.debitBalance) + ' ₽';
+    bankCreditLimitEl.textContent = formatPrice(bank.creditLimit) + ' ₽';
+    bankCreditDebtEl.textContent = formatPrice(bank.creditDebt) + ' ₽';
+    bankCreditAvailableEl.textContent = formatPrice(getAvailableCredit()) + ' ₽';
+    renderBankTransactions();
+}
+
+function renderBankTransactions() {
+    bankTxListEl.innerHTML = '';
+    const txs = bank.transactions.slice().sort((a, b) => b.id - a.id); // от новых к старым
+    if (txs.length === 0) {
+        bankTxEmptyEl.classList.remove('hidden');
+        bankTxSummaryEl.classList.add('hidden');
+        return;
+    }
+    bankTxEmptyEl.classList.add('hidden');
+    const totalInterest = txs.reduce((sum, t) => sum + t.interest, 0);
+    bankTxSummaryEl.textContent = `Всего операций: ${txs.length} • Проценты всего: ${formatPrice(totalInterest)} ₽`;
+    bankTxSummaryEl.classList.remove('hidden');
+    txs.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'bank-tx';
+        const dateStr = new Date(t.createdAt).toLocaleString('ru-RU');
+        const orderPart = t.orderId !== null ? ` • заказ №${t.orderId}` : '';
+        div.innerHTML = `
+            <span class="tx-type">№${t.id} ${t.type}</span> — ${TX_LABELS[t.type]}<br>
+            Сумма: <strong>${formatPrice(t.amount)} ₽</strong> • Проценты: ${formatPrice(t.interest)} ₽${orderPart}
+            <div class="tx-meta">${dateStr} • Debit после: ${formatPrice(t.debitAfter)} ₽ • Долг после: ${formatPrice(t.debtAfter)} ₽</div>
+        `;
+        bankTxListEl.appendChild(div);
+    });
+}
+
+// --- Навигация: «Банк» в меню и кнопка «Банк» в личном кабинете ---
+navBank.addEventListener('click', () => {
+    if (!isLoggedIn) {
+        showMessage('Банк доступен только после учебного входа.');
+        switchSection(sectionAccount);
+        navAccount.classList.add('active');
+        renderAccount();
+        return;
+    }
+    switchSection(sectionBank);
+    navBank.classList.add('active');
+    renderBank();
+});
+
+document.getElementById('account-bank-btn').addEventListener('click', () => {
+    switchSection(sectionBank);
+    navBank.classList.add('active');
+    renderBank();
+});
+
+document.getElementById('bank-login-btn').addEventListener('click', () => {
+    switchSection(sectionAccount);
+    navAccount.classList.add('active');
+    renderAccount();
+});
+
+// Восстановление os_bank при загрузке страницы (вход остаётся временным)
+loadBankState();
+renderBank();
