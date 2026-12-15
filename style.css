@@ -200,3 +200,47 @@ hr { border: none; border-top: 1px solid #ddd; margin: 20px 0; }
     margin-bottom: 8px;
     border: 2px solid #0077ff;
 }
+
+/* ===== ТЗ №4: Банк ===== */
+.bank-cards { display: flex; gap: 15px; flex-wrap: wrap; }
+
+.bank-card {
+    flex: 1 1 300px;
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 12px;
+}
+
+.bank-card h3 { margin-top: 0; }
+.bank-sum { color: #d9534f; font-size: 18px; }
+.bank-hint { font-size: 13px; color: #777; }
+
+.bank-transfers {
+    margin-top: 15px;
+    padding: 12px;
+    background: #f0f8ff;
+    border: 1px solid #b8d4f0;
+    border-radius: 6px;
+}
+
+.bank-transfers form { margin-bottom: 5px; }
+.bank-history { margin-top: 15px; }
+#bank-tx-summary { color: #555; }
+
+.bank-tx {
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    border-left: 4px solid #0077ff;
+    border-radius: 4px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+
+.bank-tx .tx-type { font-weight: bold; }
+.bank-tx .tx-meta { color: #666; font-size: 12px; margin-top: 3px; }
+
+.order-status.unpaid { background: #ff9900; }
+.pay-order-btn { background: #28a745; margin-top: 8px; }
+.pay-order-btn:hover { background: #1e7e34; }
