@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping v4.0</title>
+    <title>Online Shopping v5.0</title>
     <link rel="stylesheet" href="style.css">
     <!-- Google Identity Services (Sign in with Google) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
-<h1>Online Shopping v4.0</h1>
+<h1>Online Shopping v5.0</h1>
 
 <nav class="main-nav">
     <button id="nav-catalog" class="nav-btn active">Каталог</button>
@@ -18,6 +18,10 @@
     <button id="nav-account" class="nav-btn">Личный кабинет</button>
     <button id="nav-bank" class="nav-btn">Банк</button>
     <button id="nav-history" class="nav-btn">История заказов</button>
+    <button id="nav-admin-products" class="nav-btn admin-nav hidden">Админ • Товары</button>
+    <button id="nav-admin-categories" class="nav-btn admin-nav hidden">Админ • Категории</button>
+    <button id="nav-admin-orders" class="nav-btn admin-nav hidden">Админ • Заказы</button>
+    <button id="nav-admin-analytics" class="nav-btn admin-nav hidden">Админ • Аналитика</button>
 </nav>
 
 <div id="message" class="message hidden"></div>
@@ -27,10 +31,7 @@
     <div class="filters">
         <div>
             <strong>Категории:</strong>
-            <button data-category="all" class="active">Все товары</button>
-            <button data-category="Электроника">Электроника</button>
-            <button data-category="Одежда">Одежда</button>
-            <button data-category="Дом">Дом</button>
+            <span id="category-buttons"></span>
         </div>
         <div>
             <input type="text" id="search-input" placeholder="Поиск:">
@@ -131,6 +132,7 @@
         <p><strong>Заказов:</strong> <span id="account-orders-count">0</span></p>
         <p id="account-no-orders" class="hidden">У вас пока нет заказов</p>
         <button id="account-bank-btn">Банк</button>
+        <button id="admin-mode-btn">Режим администратора</button>
         <button id="logout-btn">Выйти</button>
     </div>
 </section>
@@ -198,6 +200,115 @@
     <p id="history-empty" class="hidden">У вас пока нет заказов</p>
 </section>
 
+<!-- ===== ТЗ №5: Админ • Товары ===== -->
+<section id="section-admin-products" class="hidden">
+    <h2>Админ • Товары</h2>
+    <div id="admin-products-error" class="error hidden"></div>
+    <p>Активных: <strong id="admin-active-count">0</strong> •
+       Архивных: <strong id="admin-archived-count">0</strong> •
+       Следующий ID: <strong id="admin-next-id">—</strong></p>
+    <table class="admin-table">
+        <thead>
+            <tr><th>ID</th><th>Название</th><th>Категория</th><th>Цена</th><th>Состояние</th><th>Действия</th></tr>
+        </thead>
+        <tbody id="admin-products-tbody"></tbody>
+    </table>
+    <h3>Добавить товар (ID выдаётся автоматически)</h3>
+    <form id="product-create-form" novalidate>
+        <input type="text" id="create-name" placeholder="Название">
+        <select id="create-category"></select>
+        <input type="text" id="create-price" inputmode="numeric" placeholder="Цена, ₽">
+        <button type="submit">Добавить</button>
+    </form>
+    <div id="product-create-error" class="error hidden"></div>
+    <h3>Редактировать товар</h3>
+    <form id="product-edit-form" novalidate>
+        <label>ID: <input type="text" id="edit-id" inputmode="numeric" class="short-input"></label>
+        <button type="button" id="edit-load-btn">Выбрать</button>
+        <input type="text" id="edit-name" placeholder="Название">
+        <select id="edit-category"></select>
+        <input type="text" id="edit-price" inputmode="numeric" placeholder="Цена, ₽">
+        <button type="submit">Сохранить</button>
+    </form>
+    <div id="product-edit-error" class="error hidden"></div>
+    <p class="bank-hint">Удаление разрешено только для товаров, которых нет ни в корзине, ни в заказах.
+        Иначе используйте архив. Удалённые ID повторно не используются.</p>
+</section>
+
+<!-- ===== ТЗ №5: Админ • Категории ===== -->
+<section id="section-admin-categories" class="hidden">
+    <h2>Админ • Категории</h2>
+    <div id="admin-categories-error" class="error hidden"></div>
+    <div id="admin-categories-list"></div>
+    <h3>Добавить категорию</h3>
+    <form id="category-add-form" novalidate>
+        <input type="text" id="category-add-name" placeholder="Название категории">
+        <button type="submit">Добавить</button>
+    </form>
+    <div id="category-add-error" class="error hidden"></div>
+    <h3>Переименовать категорию</h3>
+    <form id="category-rename-form" novalidate>
+        <select id="rename-old-category"></select>
+        <input type="text" id="rename-new-name" placeholder="Новое название">
+        <button type="submit">Переименовать</button>
+    </form>
+    <div id="category-rename-error" class="error hidden"></div>
+    <p class="bank-hint">Переименование обновляет категорию у всех связанных товаров (включая архивные).
+        Старые заказы не изменяются. Удаление — только для пустых категорий.</p>
+</section>
+
+<!-- ===== ТЗ №5: Админ • Заказы ===== -->
+<section id="section-admin-orders" class="hidden">
+    <h2>Админ • Заказы</h2>
+    <div id="admin-orders-error" class="error hidden"></div>
+    <div class="filters">
+        <label>Оплата:
+            <select id="admin-orders-payment-filter">
+                <option value="all">Все</option>
+                <option value="paid">Оплаченные</option>
+                <option value="unpaid">Неоплаченные</option>
+            </select>
+        </label>
+        <label>Стадия:
+            <select id="admin-orders-stage-filter">
+                <option value="all">Все стадии</option>
+                <option value="NEW">NEW</option>
+                <option value="PROCESSING">PROCESSING</option>
+                <option value="SHIPPED">SHIPPED</option>
+                <option value="COMPLETED">COMPLETED</option>
+            </select>
+        </label>
+    </div>
+    <div id="admin-orders-list"></div>
+    <p id="admin-orders-empty" class="hidden">Заказов не найдено</p>
+    <p class="bank-hint">Оплата вычисляется по банковским операциям (os_bank). Вручную пометить заказ
+        оплаченным нельзя. Переходы: NEW → PROCESSING (только после оплаты) → SHIPPED → COMPLETED.</p>
+</section>
+
+<!-- ===== ТЗ №5: Админ • Аналитика ===== -->
+<section id="section-admin-analytics" class="hidden">
+    <h2>Админ • Аналитика (за всё время)</h2>
+    <div id="analytics-error" class="error hidden"></div>
+    <div id="analytics-content">
+        <div class="stats-grid">
+            <div class="stat-card">Активные товары<strong id="stat-active">0</strong></div>
+            <div class="stat-card">Архивные товары<strong id="stat-archived">0</strong></div>
+            <div class="stat-card">Всего заказов<strong id="stat-total">0</strong></div>
+            <div class="stat-card">Оплаченные<strong id="stat-paid">0</strong></div>
+            <div class="stat-card">Неоплаченные<strong id="stat-unpaid">0</strong></div>
+            <div class="stat-card">Сумма продаж<strong id="stat-revenue">0 ₽</strong></div>
+            <div class="stat-card">Средний чек<strong id="stat-avg">0 ₽</strong></div>
+            <div class="stat-card">Продано единиц<strong id="stat-units">0</strong></div>
+        </div>
+        <h3>Популярные товары (топ-5 по снимкам оплаченных заказов)</h3>
+        <div id="analytics-top"></div>
+        <p id="analytics-no-sales" class="hidden">Продаж пока нет</p>
+        <p class="bank-hint">Считаются только оплаченные заказы по сохранённым снимкам items.
+            Пополнения, переводы, погашения и проценты Credit в продажи не входят.</p>
+    </div>
+</section>
+
 <script src="script.js"></script>
+<script src="admin.js"></script>
 </body>
 </html>
