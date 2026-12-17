@@ -1,10 +1,3 @@
-/* ============================================================
-   ТЗ №5 — ADMIN PANEL & ANALYTICS (учебная имитация)
-   Разделение: проверки / расчёты / хранение / вывод.
-   Общие данные из script.js: catalogState (os_catalog),
-   orders (os_orders), bank (os_bank). Копии балансов не создаём.
-   ============================================================ */
-
 // Фиксированные стадии обработки (аналог Java Enums)
 const FULFILLMENT_STAGES = Object.freeze(['NEW', 'PROCESSING', 'SHIPPED', 'COMPLETED']);
 const FULFILLMENT_FLOW = Object.freeze({
