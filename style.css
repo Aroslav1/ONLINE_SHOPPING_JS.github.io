@@ -244,3 +244,92 @@ hr { border: none; border-top: 1px solid #ddd; margin: 20px 0; }
 .order-status.unpaid { background: #ff9900; }
 .pay-order-btn { background: #28a745; margin-top: 8px; }
 .pay-order-btn:hover { background: #1e7e34; }
+
+/* ===== ТЗ №5: Админ-панель ===== */
+button:disabled { background: #aaa; cursor: not-allowed; }
+.cart-unavailable { color: #d9534f; font-weight: bold; }
+
+.admin-nav { background: #6f42c1; }
+.admin-nav:hover { background: #5a32a3; }
+.admin-nav.active { background: #ff9900; }
+
+select {
+    padding: 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    margin: 3px;
+    max-width: 220px;
+}
+
+.short-input { width: 80px !important; }
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 14px;
+}
+
+.admin-table th, .admin-table td {
+    border: 1px solid #ddd;
+    padding: 6px 8px;
+    text-align: left;
+}
+
+.admin-table th { background: #f0f0f0; }
+.admin-table .row-archived { background: #f5f0fa; color: #888; }
+.admin-table button { padding: 3px 8px; font-size: 12px; }
+
+.category-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    padding: 6px 10px;
+    margin-bottom: 5px;
+}
+
+.stage-badge {
+    display: inline-block;
+    background: #6f42c1;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.stage-controls { margin-top: 8px; }
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin: 10px 0;
+}
+
+.stat-card {
+    background: #f0f8ff;
+    border: 1px solid #b8d4f0;
+    border-radius: 6px;
+    padding: 10px;
+    font-size: 13px;
+    color: #555;
+}
+
+.stat-card strong {
+    display: block;
+    font-size: 20px;
+    color: #d9534f;
+    margin-top: 4px;
+}
+
+.top-item {
+    background: #f9f9f9;
+    border: 1px solid #e0e0e0;
+    border-left: 4px solid #ff9900;
+    border-radius: 4px;
+    padding: 6px 10px;
+    margin-bottom: 5px;
+}
