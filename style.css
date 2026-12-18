@@ -333,3 +333,17 @@ select {
     padding: 6px 10px;
     margin-bottom: 5px;
 }
+/* ===== ТЗ №6: индикаторы навигации ===== */
+.nav-meta {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin: -8px 0 15px;
+    padding: 6px 12px;
+    background: #eef3ff;
+    border: 1px solid #cdd9f5;
+    border-radius: 4px;
+    font-size: 14px;
+    color: #444;
+}
+.nav-meta strong { color: #0077ff; }
