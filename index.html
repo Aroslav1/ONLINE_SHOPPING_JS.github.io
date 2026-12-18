@@ -3,14 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping v5.0</title>
+    <title>Online Shopping v6.0</title>
     <link rel="stylesheet" href="style.css">
-    <!-- Google Identity Services (Sign in with Google) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
-<h1>Online Shopping v5.0</h1>
+<h1>Online Shopping v6.0</h1>
 
 <nav class="main-nav">
     <button id="nav-catalog" class="nav-btn active">Каталог</button>
@@ -23,6 +22,11 @@
     <button id="nav-admin-orders" class="nav-btn admin-nav hidden">Админ • Заказы</button>
     <button id="nav-admin-analytics" class="nav-btn admin-nav hidden">Админ • Аналитика</button>
 </nav>
+
+<div class="nav-meta">
+    <span>Пользователь: <strong id="nav-user">Гость</strong></span>
+    <span>Корзина: <strong id="cart-badge">0</strong> шт.</span>
+</div>
 
 <div id="message" class="message hidden"></div>
 
@@ -137,7 +141,6 @@
     </div>
 </section>
 
-<!-- ===== ТЗ №4: раздел «Банк» ===== -->
 <section id="section-bank" class="hidden">
     <h2>Банк — учебные счета</h2>
     <div id="bank-guest-block">
@@ -200,7 +203,6 @@
     <p id="history-empty" class="hidden">У вас пока нет заказов</p>
 </section>
 
-<!-- ===== ТЗ №5: Админ • Товары ===== -->
 <section id="section-admin-products" class="hidden">
     <h2>Админ • Товары</h2>
     <div id="admin-products-error" class="error hidden"></div>
@@ -235,7 +237,6 @@
         Иначе используйте архив. Удалённые ID повторно не используются.</p>
 </section>
 
-<!-- ===== ТЗ №5: Админ • Категории ===== -->
 <section id="section-admin-categories" class="hidden">
     <h2>Админ • Категории</h2>
     <div id="admin-categories-error" class="error hidden"></div>
@@ -257,7 +258,6 @@
         Старые заказы не изменяются. Удаление — только для пустых категорий.</p>
 </section>
 
-<!-- ===== ТЗ №5: Админ • Заказы ===== -->
 <section id="section-admin-orders" class="hidden">
     <h2>Админ • Заказы</h2>
     <div id="admin-orders-error" class="error hidden"></div>
@@ -285,7 +285,6 @@
         оплаченным нельзя. Переходы: NEW → PROCESSING (только после оплаты) → SHIPPED → COMPLETED.</p>
 </section>
 
-<!-- ===== ТЗ №5: Админ • Аналитика ===== -->
 <section id="section-admin-analytics" class="hidden">
     <h2>Админ • Аналитика (за всё время)</h2>
     <div id="analytics-error" class="error hidden"></div>
