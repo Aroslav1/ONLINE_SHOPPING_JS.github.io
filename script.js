@@ -1,12 +1,12 @@
-let catalog = [];            // активные товары для покупателя (производное от catalogState)
-let catalogState = null;     // ТЗ №5: полный каталог os_catalog {products, categories, nextProductId}
-let catalogLoadError = null; // ошибка чтения os_catalog; блокирует изменения и перезапись
-let ordersLoadError = null;  // ошибка чтения os_orders (для честной аналитики)
+let catalog = [];
+let catalogState = null;
+let catalogLoadError = null;
+let ordersLoadError = null;
 let cart = [];
 let orders = [];
 let profile = null;
 let isLoggedIn = false;
-let isAdmin = false;         // ТЗ №5: временный учебный флаг, сбрасывается выходом/перезагрузкой
+let isAdmin = false;
 let currentCategory = 'all';
 let currentSearch = '';
 let currentMinPrice = null;
@@ -69,15 +69,98 @@ const STORAGE_KEYS = {
     cart: 'os_cart',
     orders: 'os_orders',
     bank: 'os_bank',
-    catalog: 'os_catalog',        // ТЗ №5: единый каталог покупателя и админа
-    orderAdmin: 'os_order_admin'  // ТЗ №5: стадии обработки заказов
+    catalog: 'os_catalog',
+    orderAdmin: 'os_order_admin'
 };
 
 const CATALOG_DEFAULT_CATEGORIES = ['Электроника', 'Одежда', 'Дом'];
 
 /* ============================================================
-   ТЗ №5: общий слой данных каталога (os_catalog)
-   Проверки / хранение / обновление связанных разделов
+   ОБЩИЕ ФУНКЦИИ (ТЗ №6, шаг 5): поиск, расчёт корзины, проверка
+   ввода, определение оплаты, чтение/запись, обновление интерфейса
+   ============================================================ */
+
+// Поиск товара по ID в общем списке (включая архивные)
+function findProductAny(id) {
+    return catalogState ? catalogState.products.find(p => p.id === id) : undefined;
+}
+
+// Единый расчёт корзины по ТЕКУЩЕМУ каталогу (используется везде)
+function calcCartTotals() {
+    let positions = 0, units = 0, total = 0;
+    cart.forEach(item => {
+        const p = findProductAny(item.productId);
+        if (!p) return;
+        positions += 1;
+        units += item.quantity;
+        total += p.price * item.quantity;
+    });
+    return { positions: positions, units: units, total: total };
+}
+
+function getUnavailableCartItems() {
+    return cart.filter(i => {
+        const p = findProductAny(i.productId);
+        return !p || p.isArchived;
+    });
+}
+
+// Проверка ID: положительное безопасное целое
+function parseId(raw) {
+    const v = Number(String(raw).trim());
+    if (!Number.isSafeInteger(v) || v <= 0) {
+        return { ok: false, error: 'ID должен быть положительным целым числом.' };
+    }
+    return { ok: true, value: v };
+}
+
+// Проверка денежной суммы (банк + цены товаров)
+function parseAmount(raw) {
+    const trimmed = String(raw).trim();
+    if (trimmed === '') return { ok: false, error: 'Введите сумму.' };
+    const value = Number(trimmed);
+    if (Number.isNaN(value)) return { ok: false, error: 'Сумма должна быть числом, например 500 или 2500.' };
+    if (!Number.isSafeInteger(value)) return { ok: false, error: 'Допускаются только целые числа в безопасном диапазоне: без дробей, Infinity и переполнения.' };
+    if (value <= 0) return { ok: false, error: 'Сумма должна быть положительной (больше нуля).' };
+    return { ok: true, value: value };
+}
+
+function formatPrice(n) {
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function showMessage(text) {
+    messageEl.textContent = text;
+    messageEl.classList.remove('hidden');
+    setTimeout(() => messageEl.classList.add('hidden'), 3000);
+}
+
+function showFormError(el, text) {
+    el.textContent = text;
+    el.classList.remove('hidden');
+}
+
+function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// Индикаторы навигации (ТЗ №6, шаг 3)
+function updateCartBadge() {
+    const el = document.getElementById('cart-badge');
+    if (el) el.textContent = calcCartTotals().units;
+}
+
+function updateNavUser() {
+    const el = document.getElementById('nav-user');
+    if (el) el.textContent = (isLoggedIn && profile) ? profile.name : 'Гость';
+}
+
+function refreshAdminViews() {
+    if (typeof renderAdminAll === 'function') renderAdminAll();
+}
+
+/* ============================================================
+   Общий слой каталога os_catalog (ТЗ №5)
    ============================================================ */
 
 function getCatalogStateError(s) {
@@ -106,8 +189,6 @@ function getCatalogStateError(s) {
     return null;
 }
 
-// Первый запуск: создаём os_catalog из catalog.json один раз.
-// Пустой сохранённый products НЕ восстанавливаем; повреждённое НЕ перезаписываем.
 function initCatalogState(baseProducts) {
     catalogState = null;
     catalogLoadError = null;
@@ -151,13 +232,9 @@ function initCatalogState(baseProducts) {
     }
 }
 
-// Сначала проверка и одна запись os_catalog, затем память и DOM
 function commitCatalogState(nextState) {
     const err = getCatalogStateError(nextState);
-    if (err) {
-        showMessage('Изменение каталога отклонено: ' + err);
-        return false;
-    }
+    if (err) { showMessage('Изменение каталога отклонено: ' + err); return false; }
     try {
         localStorage.setItem(STORAGE_KEYS.catalog, JSON.stringify(nextState));
     } catch (e) {
@@ -170,18 +247,6 @@ function commitCatalogState(nextState) {
     return true;
 }
 
-function findProductAny(id) {
-    return catalogState ? catalogState.products.find(p => p.id === id) : undefined;
-}
-
-function getUnavailableCartItems() {
-    return cart.filter(i => {
-        const p = findProductAny(i.productId);
-        return !p || p.isArchived;
-    });
-}
-
-// Покупательский каталог = только активные товары общего списка
 function refreshCustomerCatalog() {
     if (catalogLoadError || !catalogState) {
         catalog = [];
@@ -194,7 +259,7 @@ function refreshCustomerCatalog() {
     }
     catalog = catalogState.products.filter(p => !p.isArchived);
     if (currentCategory !== 'all' && !catalogState.categories.includes(currentCategory)) {
-        currentCategory = 'all'; // выбранного фильтра больше нет
+        currentCategory = 'all';
     }
     if (selectedProductId !== null) {
         const sel = findProductAny(selectedProductId);
@@ -221,11 +286,6 @@ function renderCategoryButtons() {
     });
 }
 
-// Хук в админ-панель (admin.js). Guard: во время init admin.js ещё может быть не загружен.
-function refreshAdminViews() {
-    if (typeof renderAdminAll === 'function') renderAdminAll();
-}
-
 async function loadCatalog() {
     let base = null;
     try {
@@ -240,6 +300,10 @@ async function loadCatalog() {
     refreshCustomerCatalog();
     refreshAdminViews();
 }
+
+/* ============================================================
+   Хранение и восстановление
+   ============================================================ */
 
 function saveToStorage(key, data) {
     try {
@@ -260,23 +324,14 @@ function loadFromStorage(key, defaultValue) {
     }
 }
 
-function saveProfile() {
-    saveToStorage(STORAGE_KEYS.profile, profile);
-}
-
-function saveCart() {
-    saveToStorage(STORAGE_KEYS.cart, cart);
-}
-
-function saveOrders() {
-    saveToStorage(STORAGE_KEYS.orders, orders);
-}
+function saveProfile() { saveToStorage(STORAGE_KEYS.profile, profile); }
+function saveCart() { saveToStorage(STORAGE_KEYS.cart, cart); }
+function saveOrders() { saveToStorage(STORAGE_KEYS.orders, orders); }
 
 function restoreState() {
     profile = loadFromStorage(STORAGE_KEYS.profile, null);
     cart = loadFromStorage(STORAGE_KEYS.cart, []);
     if (!Array.isArray(cart)) cart = [];
-    // Заказы читаем с фиксацией ошибки: аналитика не должна показывать вымышленные нули
     orders = [];
     ordersLoadError = null;
     try {
@@ -294,7 +349,6 @@ function restoreState() {
     isAdmin = false;
 }
 
-// Универсальное переключение разделов (работает и для админ-секций из admin.js)
 function switchSection(section) {
     document.querySelectorAll('body > section').forEach(s => s.classList.add('hidden'));
     document.querySelectorAll('.main-nav .nav-btn').forEach(b => b.classList.remove('active'));
@@ -331,26 +385,21 @@ navHistory.addEventListener('click', () => {
     renderHistory();
 });
 
+/* ============================================================
+   Каталог покупателя
+   ============================================================ */
+
 function getFilteredCatalog() {
     let result = catalog.slice();
-    if (currentCategory !== 'all') {
-        result = result.filter(p => p.category === currentCategory);
-    }
+    if (currentCategory !== 'all') result = result.filter(p => p.category === currentCategory);
     if (currentSearch.trim() !== '') {
         const q = currentSearch.trim().toLowerCase();
         result = result.filter(p => p.name.toLowerCase().includes(q));
     }
-    if (currentMinPrice !== null) {
-        result = result.filter(p => p.price >= currentMinPrice);
-    }
-    if (currentMaxPrice !== null) {
-        result = result.filter(p => p.price <= currentMaxPrice);
-    }
-    if (currentSort === 'asc') {
-        result.sort((a, b) => a.price - b.price);
-    } else if (currentSort === 'desc') {
-        result.sort((a, b) => b.price - a.price);
-    }
+    if (currentMinPrice !== null) result = result.filter(p => p.price >= currentMinPrice);
+    if (currentMaxPrice !== null) result = result.filter(p => p.price <= currentMaxPrice);
+    if (currentSort === 'asc') result.sort((a, b) => a.price - b.price);
+    else if (currentSort === 'desc') result.sort((a, b) => b.price - a.price);
     return result;
 }
 
@@ -358,11 +407,8 @@ function renderCatalog() {
     const filtered = getFilteredCatalog();
     catalogListEl.innerHTML = '';
     foundCountEl.textContent = filtered.length;
-    if (filtered.length === 0) {
-        catalogEmptyEl.classList.remove('hidden');
-    } else {
-        catalogEmptyEl.classList.add('hidden');
-    }
+    if (filtered.length === 0) catalogEmptyEl.classList.remove('hidden');
+    else catalogEmptyEl.classList.add('hidden');
     filtered.forEach(product => {
         const div = document.createElement('div');
         div.className = 'catalog-item';
@@ -397,22 +443,17 @@ function showDetails(id) {
     `;
 }
 
+/* ============================================================
+   Корзина
+   ============================================================ */
+
 function addToCart(productId) {
     const product = findProductAny(productId);
-    if (!product) {
-        showMessage('Товар не найден, добавление невозможно.');
-        return;
-    }
-    if (product.isArchived) {
-        showMessage('Товар в архиве и недоступен для новой покупки.');
-        return;
-    }
+    if (!product) { showMessage('Товар не найден, добавление невозможно.'); return; }
+    if (product.isArchived) { showMessage('Товар в архиве и недоступен для новой покупки.'); return; }
     const existing = cart.find(item => item.productId === productId);
-    if (existing) {
-        existing.quantity += 1;
-    } else {
-        cart.push({ productId: productId, quantity: 1 });
-    }
+    if (existing) existing.quantity += 1;
+    else cart.push({ productId: productId, quantity: 1 });
     saveCart();
     renderCart();
     showMessage('Товар добавлен в корзину.');
@@ -420,30 +461,21 @@ function addToCart(productId) {
 
 function changeQuantity(productId, delta) {
     const item = cart.find(i => i.productId === productId);
-    if (!item) {
-        showMessage('Позиция отсутствует в корзине.');
-        return;
-    }
+    if (!item) { showMessage('Позиция отсутствует в корзине.'); return; }
     const product = findProductAny(productId);
     if (delta > 0 && (!product || product.isArchived)) {
         showMessage('Товар недоступен (архив). Увеличение количества запрещено.');
         return;
     }
     item.quantity += delta;
-    if (item.quantity <= 0) {
-        removeFromCart(productId);
-        return;
-    }
+    if (item.quantity <= 0) { removeFromCart(productId); return; }
     saveCart();
     renderCart();
 }
 
 function removeFromCart(productId) {
     const index = cart.findIndex(i => i.productId === productId);
-    if (index === -1) {
-        showMessage('Позиция отсутствует в корзине.');
-        return;
-    }
+    if (index === -1) { showMessage('Позиция отсутствует в корзине.'); return; }
     cart.splice(index, 1);
     saveCart();
     renderCart();
@@ -462,14 +494,11 @@ function renderCart() {
         cartPositionsEl.textContent = '0';
         cartUnitsEl.textContent = '0';
         cartTotalEl.textContent = '0 ₽';
+        updateCartBadge();
         return;
     }
     cartEmptyEl.classList.add('hidden');
-    let totalPositions = 0;
-    let totalUnits = 0;
-    let totalPrice = 0;
     cart.forEach(item => {
-        // Цена пересчитывается по ТЕКУЩЕМУ каталогу (ТЗ №5, шаг 4)
         const product = findProductAny(item.productId);
         const div = document.createElement('div');
         div.className = 'cart-item';
@@ -484,10 +513,6 @@ function renderCart() {
             return;
         }
         const itemTotal = product.price * item.quantity;
-        totalPositions += 1;
-        totalUnits += item.quantity;
-        totalPrice += itemTotal;
-        // Архивная позиция не удаляется молча — помечается недоступной
         const mark = product.isArchived ? ' <span class="cart-unavailable">(архив — недоступен)</span>' : '';
         const plusDisabled = product.isArchived ? ' disabled' : '';
         div.innerHTML = `
@@ -501,28 +526,25 @@ function renderCart() {
         `;
         cartListEl.appendChild(div);
     });
-    cartPositionsEl.textContent = totalPositions;
-    cartUnitsEl.textContent = totalUnits;
-    cartTotalEl.textContent = formatPrice(totalPrice) + ' ₽';
+    const t = calcCartTotals();
+    cartPositionsEl.textContent = t.positions;
+    cartUnitsEl.textContent = t.units;
+    cartTotalEl.textContent = formatPrice(t.total) + ' ₽';
+    updateCartBadge();
 }
+
+/* ============================================================
+   Профиль, вход, выход
+   ============================================================ */
 
 registerForm.addEventListener('submit', (e) => {
     e.preventDefault();
     registerError.classList.add('hidden');
     const name = document.getElementById('reg-name').value.trim();
     const email = document.getElementById('reg-email').value.trim().toLowerCase();
-    if (name.length < 2) {
-        showFormError(registerError, 'Имя должно содержать не менее 2 символов.');
-        return;
-    }
-    if (!email || !isValidEmail(email)) {
-        showFormError(registerError, 'Введите корректный email.');
-        return;
-    }
-    if (profile !== null) {
-        showFormError(registerError, 'Профиль уже создан. Пожалуйста, войдите.');
-        return;
-    }
+    if (name.length < 2) { showFormError(registerError, 'Имя должно содержать не менее 2 символов.'); return; }
+    if (!email || !isValidEmail(email)) { showFormError(registerError, 'Введите корректный email.'); return; }
+    if (profile !== null) { showFormError(registerError, 'Профиль уже создан. Пожалуйста, войдите.'); return; }
     profile = { name: name, email: email };
     saveProfile();
     isLoggedIn = true;
@@ -536,18 +558,9 @@ loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
     loginError.classList.add('hidden');
     const email = document.getElementById('login-email').value.trim().toLowerCase();
-    if (!email) {
-        showFormError(loginError, 'Введите email.');
-        return;
-    }
-    if (!profile) {
-        showFormError(loginError, 'Профиль не найден. Зарегистрируйтесь.');
-        return;
-    }
-    if (email !== profile.email) {
-        showFormError(loginError, 'Профиль не найден.');
-        return;
-    }
+    if (!email) { showFormError(loginError, 'Введите email.'); return; }
+    if (!profile) { showFormError(loginError, 'Профиль не найден. Зарегистрируйтесь.'); return; }
+    if (email !== profile.email) { showFormError(loginError, 'Профиль не найден.'); return; }
     isLoggedIn = true;
     ensureBankOnLogin();
     renderAccount();
@@ -561,13 +574,18 @@ document.getElementById('logout-btn').addEventListener('click', () => {
         google.accounts.id.disableAutoSelect();
     }
     isLoggedIn = false;
-    isAdmin = false; // ТЗ №5: выход сбрасывает админ-режим
+    isAdmin = false;
     if (typeof onAdminModeChanged === 'function') onAdminModeChanged();
     renderAccount();
     renderBank();
+    updateNavUser();
+    // ТЗ №6, шаг 4: закрываем личные разделы; корзина и история сохраняются
+    const personal = [sectionBank, sectionHistory, sectionAccount];
+    if (personal.some(s => !s.classList.contains('hidden'))) {
+        switchSection(sectionCatalog);
+        navCatalog.classList.add('active');
+    }
     showMessage('Вы вышли из аккаунта.');
-    switchSection(sectionCatalog);
-    navCatalog.classList.add('active');
 });
 
 function renderAccount() {
@@ -576,7 +594,6 @@ function renderAccount() {
         userBlock.classList.remove('hidden');
         accountNameEl.textContent = profile.name;
         accountEmailEl.textContent = profile.email;
-
         const avatarEl = document.getElementById('account-avatar');
         if (profile.picture) {
             avatarEl.src = profile.picture;
@@ -585,26 +602,24 @@ function renderAccount() {
             avatarEl.removeAttribute('src');
             avatarEl.classList.add('hidden');
         }
-
         const userOrders = orders.filter(o => o.userEmail === profile.email);
         accountOrdersEl.textContent = userOrders.length;
-        if (userOrders.length === 0) {
-            accountNoOrdersEl.classList.remove('hidden');
-        } else {
-            accountNoOrdersEl.classList.add('hidden');
-        }
+        if (userOrders.length === 0) accountNoOrdersEl.classList.remove('hidden');
+        else accountNoOrdersEl.classList.add('hidden');
     } else {
         guestBlock.classList.remove('hidden');
         userBlock.classList.add('hidden');
     }
+    updateNavUser();
 }
+
+/* ============================================================
+   Checkout и история заказов
+   ============================================================ */
 
 document.getElementById('checkout-btn').addEventListener('click', () => {
     checkoutError.classList.add('hidden');
-    if (cart.length === 0) {
-        showMessage('Добавьте товары в корзину.');
-        return;
-    }
+    if (cart.length === 0) { showMessage('Добавьте товары в корзину.'); return; }
     if (!isLoggedIn) {
         showMessage('Для оформления заказа выполните учебный вход.');
         switchSection(sectionAccount);
@@ -625,16 +640,13 @@ document.getElementById('checkout-btn').addEventListener('click', () => {
 
 function renderCheckoutSummary() {
     let html = '<strong>Ваш заказ:</strong><ul>';
-    let total = 0;
     cart.forEach(item => {
         const product = findProductAny(item.productId);
         if (!product) return;
-        const itemTotal = product.price * item.quantity;
-        total += itemTotal;
         const mark = product.isArchived ? ' (архив — недоступен)' : '';
-        html += `<li>${product.name}${mark} × ${item.quantity} = ${formatPrice(itemTotal)} ₽</li>`;
+        html += `<li>${product.name}${mark} × ${item.quantity} = ${formatPrice(product.price * item.quantity)} ₽</li>`;
     });
-    html += `</ul><strong>Итого: ${formatPrice(total)} ₽</strong>`;
+    html += `</ul><strong>Итого: ${formatPrice(calcCartTotals().total)} ₽</strong>`;
     checkoutSummary.innerHTML = html;
 }
 
@@ -645,36 +657,18 @@ document.getElementById('back-to-cart-btn').addEventListener('click', () => {
 checkoutForm.addEventListener('submit', (e) => {
     e.preventDefault();
     checkoutError.classList.add('hidden');
-    if (!isLoggedIn || !profile) {
-        showFormError(checkoutError, 'Вы не вошли в систему.');
-        return;
-    }
-    if (cart.length === 0) {
-        showFormError(checkoutError, 'Корзина пуста. Добавьте товары.');
-        return;
-    }
+    if (!isLoggedIn || !profile) { showFormError(checkoutError, 'Вы не вошли в систему.'); return; }
+    if (cart.length === 0) { showFormError(checkoutError, 'Корзина пуста. Добавьте товары.'); return; }
     const recipientName = checkoutNameInput.value.trim();
-    if (recipientName.length < 2) {
-        showFormError(checkoutError, 'Имя получателя: минимум 2 символа.');
-        return;
-    }
+    if (recipientName.length < 2) { showFormError(checkoutError, 'Имя получателя: минимум 2 символа.'); return; }
     const address = checkoutAddrInput.value.trim();
-    if (address.length < 5) {
-        showFormError(checkoutError, 'Адрес доставки: минимум 5 символов.');
-        return;
-    }
+    if (address.length < 5) { showFormError(checkoutError, 'Адрес доставки: минимум 5 символов.'); return; }
     const paymentRadio = checkoutForm.querySelector('input[name="payment"]:checked');
-    if (!paymentRadio) {
-        showFormError(checkoutError, 'Выберите способ оплаты: Debit или Credit.');
-        return;
-    }
+    if (!paymentRadio) { showFormError(checkoutError, 'Выберите способ оплаты: Debit или Credit.'); return; }
     const paymentMethod = paymentRadio.value;
     for (const item of cart) {
         const product = findProductAny(item.productId);
-        if (!product) {
-            showFormError(checkoutError, `Товар с ID ${item.productId} не найден в каталоге.`);
-            return;
-        }
+        if (!product) { showFormError(checkoutError, `Товар с ID ${item.productId} не найден в каталоге.`); return; }
         if (product.isArchived) {
             showFormError(checkoutError, `Товар «${product.name}» (ID ${product.id}) в архиве. Удалите позицию из корзины или восстановите товар.`);
             return;
@@ -684,20 +678,10 @@ checkoutForm.addEventListener('submit', (e) => {
             return;
         }
     }
-    let total = 0;
-    cart.forEach(item => {
-        const product = findProductAny(item.productId);
-        if (product) total += product.price * item.quantity;
-    });
-    // Снимок заказа: name/price/quantity фиксируются на момент покупки (ТЗ №3)
+    const total = calcCartTotals().total;
     const itemsSnapshot = cart.map(item => {
         const product = findProductAny(item.productId);
-        return {
-            productId: product.id,
-            name: product.name,
-            price: product.price,
-            quantity: item.quantity
-        };
+        return { productId: product.id, name: product.name, price: product.price, quantity: item.quantity };
     });
     const maxId = orders.reduce((max, o) => Math.max(max, o.id), 0);
     const newOrderId = maxId + 1;
@@ -719,7 +703,11 @@ checkoutForm.addEventListener('submit', (e) => {
     refreshAdminViews();
     checkoutFormBlock.classList.add('hidden');
     checkoutForm.reset();
-    showMessage(`Учебный заказ создан. Оплата не выполнялась. Заказ №${newOrderId} на ${formatPrice(total)} ₽. Оплатите его в «Истории заказов».`);
+    showMessage(`Учебный заказ создан. Оплата не выполнялась. Заказ №${newOrderId} на ${formatPrice(total)} ₽. Оплатите его ниже.`);
+    // ТЗ №6: полный цикл — сразу показываем историю с кнопкой «Оплатить»
+    switchSection(sectionHistory);
+    navHistory.classList.add('active');
+    renderHistory();
 });
 
 function renderHistory() {
@@ -729,9 +717,7 @@ function renderHistory() {
         historyEmptyEl.textContent = 'Войдите, чтобы просмотреть историю.';
         return;
     }
-    const userOrders = orders
-        .filter(o => o.userEmail === profile.email)
-        .sort((a, b) => b.id - a.id);
+    const userOrders = orders.filter(o => o.userEmail === profile.email).sort((a, b) => b.id - a.id);
     if (userOrders.length === 0) {
         historyEmptyEl.classList.remove('hidden');
         historyEmptyEl.textContent = 'У вас пока нет заказов';
@@ -767,6 +753,10 @@ function renderHistory() {
     });
 }
 
+/* ============================================================
+   Фильтры и обработчики каталога
+   ============================================================ */
+
 function applyFilters() {
     const searchValue = searchInput.value.trim();
     const minRaw = minPriceInput.value.trim();
@@ -774,22 +764,13 @@ function applyFilters() {
     let minVal = null, maxVal = null;
     if (minRaw !== '') {
         minVal = Number(minRaw);
-        if (!Number.isFinite(minVal) || minVal < 0) {
-            showMessage('Минимальная цена должна быть неотрицательным числом.');
-            return;
-        }
+        if (!Number.isFinite(minVal) || minVal < 0) { showMessage('Минимальная цена должна быть неотрицательным числом.'); return; }
     }
     if (maxRaw !== '') {
         maxVal = Number(maxRaw);
-        if (!Number.isFinite(maxVal) || maxVal < 0) {
-            showMessage('Максимальная цена должна быть неотрицательным числом.');
-            return;
-        }
+        if (!Number.isFinite(maxVal) || maxVal < 0) { showMessage('Максимальная цена должна быть неотрицательным числом.'); return; }
     }
-    if (minVal !== null && maxVal !== null && minVal > maxVal) {
-        showMessage('Минимальная цена не может быть больше максимальной.');
-        return;
-    }
+    if (minVal !== null && maxVal !== null && minVal > maxVal) { showMessage('Минимальная цена не может быть больше максимальной.'); return; }
     currentSearch = searchValue;
     currentMinPrice = minVal;
     currentMaxPrice = maxVal;
@@ -812,7 +793,6 @@ function resetFilters() {
 document.getElementById('apply-btn').addEventListener('click', applyFilters);
 document.getElementById('reset-btn').addEventListener('click', resetFilters);
 
-// Делегирование: кнопки категорий теперь динамические (из os_catalog.categories)
 document.getElementById('category-buttons').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-category]');
     if (!btn) return;
@@ -821,35 +801,17 @@ document.getElementById('category-buttons').addEventListener('click', (e) => {
     renderCatalog();
 });
 
-document.getElementById('sort-asc').addEventListener('click', () => {
-    currentSort = 'asc';
-    renderCatalog();
-});
-
-document.getElementById('sort-desc').addEventListener('click', () => {
-    currentSort = 'desc';
-    renderCatalog();
-});
+document.getElementById('sort-asc').addEventListener('click', () => { currentSort = 'asc'; renderCatalog(); });
+document.getElementById('sort-desc').addEventListener('click', () => { currentSort = 'desc'; renderCatalog(); });
 
 document.getElementById('show-detail-btn').addEventListener('click', () => {
-    const val = detailIdInput.value.trim();
-    if (val === '') {
-        showMessage('Введите ID товара.');
-        return;
-    }
-    const id = Number(val);
-    if (!Number.isFinite(id)) {
-        showMessage('ID должен быть числом.');
-        return;
-    }
-    showDetails(id);
+    const parsed = parseId(detailIdInput.value);
+    if (!parsed.ok) { showMessage(parsed.error); return; }
+    showDetails(parsed.value);
 });
 
 document.getElementById('add-to-cart-btn').addEventListener('click', () => {
-    if (selectedProductId === null) {
-        showMessage('Сначала выберите товар (Подробнее).');
-        return;
-    }
+    if (selectedProductId === null) { showMessage('Сначала выберите товар (Подробнее).'); return; }
     addToCart(selectedProductId);
 });
 
@@ -865,25 +827,6 @@ cartListEl.addEventListener('click', (e) => {
     if (action === 'remove') removeFromCart(id);
 });
 
-function formatPrice(n) {
-    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-}
-
-function showMessage(text) {
-    messageEl.textContent = text;
-    messageEl.classList.remove('hidden');
-    setTimeout(() => messageEl.classList.add('hidden'), 3000);
-}
-
-function showFormError(el, text) {
-    el.textContent = text;
-    el.classList.remove('hidden');
-}
-
-function isValidEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
 function init() {
     restoreState();
     loadCatalog().then(() => {
@@ -892,16 +835,17 @@ function init() {
     });
     switchSection(sectionCatalog);
     navCatalog.classList.add('active');
+    updateCartBadge();
+    updateNavUser();
 }
 
 init();
 
 /* ============================================================
-   Вход / регистрация через Google (OAuth 2.0 / OpenID Connect)
+   Вход через Google (без изменений)
    ============================================================ */
 
 const GOOGLE_CLIENT_ID = '337846455930-vt15eocdn7sj2udgvk1fejoqiodqq703.apps.googleusercontent.com';
-
 const googleBtnEl = document.getElementById('google-btn');
 const googleAuthError = document.getElementById('google-auth-error');
 
@@ -916,22 +860,15 @@ function decodeJwtPayload(jwt) {
 function handleGoogleCredential(response) {
     googleAuthError.classList.add('hidden');
     try {
-        if (!response || !response.credential) {
-            throw new Error('Google не вернул ID-токен.');
-        }
+        if (!response || !response.credential) throw new Error('Google не вернул ID-токен.');
         const payload = decodeJwtPayload(response.credential);
-
-        // Учебный frontend без backend: подпись токена обязан проверять сервер!
-        const validIssuer = payload.iss === 'https://accounts.google.com'
-            || payload.iss === 'accounts.google.com';
+        const validIssuer = payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
         if (!validIssuer) throw new Error('Неверный издатель токена.');
         if (payload.aud !== GOOGLE_CLIENT_ID) throw new Error('Токен выдан для другого приложения.');
         if (!payload.exp || payload.exp * 1000 < Date.now()) throw new Error('Токен истёк, попробуйте ещё раз.');
         if (!payload.email || !payload.email_verified) throw new Error('Email аккаунта Google не подтверждён.');
-
         const email = payload.email.trim().toLowerCase();
         const isNewUser = !profile || profile.email !== email;
-
         profile = {
             name: payload.name || payload.given_name || email.split('@')[0],
             email: email,
@@ -959,14 +896,8 @@ function initGoogleAuth() {
         cancel_on_tap_outside: true
     });
     google.accounts.id.renderButton(googleBtnEl, {
-        type: 'standard',
-        theme: 'outline',
-        size: 'large',
-        text: 'signin_with',
-        shape: 'rectangular',
-        logo_alignment: 'left',
-        width: 260,
-        locale: 'ru'
+        type: 'standard', theme: 'outline', size: 'large', text: 'signin_with',
+        shape: 'rectangular', logo_alignment: 'left', width: 260, locale: 'ru'
     });
 }
 
@@ -980,11 +911,8 @@ function initGoogleAuth() {
         attempts += 1;
         if (window.google && google.accounts && google.accounts.id) {
             clearInterval(timer);
-            try {
-                initGoogleAuth();
-            } catch (err) {
-                showFormError(googleAuthError, 'Не удалось инициализировать Google Sign-In: ' + err.message);
-            }
+            try { initGoogleAuth(); }
+            catch (err) { showFormError(googleAuthError, 'Не удалось инициализировать Google Sign-In: ' + err.message); }
         } else if (attempts >= 50) {
             clearInterval(timer);
             showFormError(googleAuthError, 'Не удалось загрузить Google Sign-In. Проверьте интернет или блокировщик рекламы.');
@@ -993,7 +921,7 @@ function initGoogleAuth() {
 })();
 
 /* ============================================================
-   ТЗ №4 — BANKING & PAYMENT SYSTEM (учебная имитация)
+   ТЗ №4 — BANKING & PAYMENT SYSTEM (без изменений)
    ============================================================ */
 
 const TX_TYPES = Object.freeze({
@@ -1112,34 +1040,11 @@ function ensureBankOnLogin() {
 }
 
 function checkBankAccess() {
-    if (!isLoggedIn || !profile) {
-        return { ok: false, error: 'Банковские операции доступны только после учебного входа.' };
-    }
+    if (!isLoggedIn || !profile) return { ok: false, error: 'Банковские операции доступны только после учебного входа.' };
     if (bankLoadError) return { ok: false, error: bankLoadError };
     if (!bank) return { ok: false, error: 'Учебные счета не инициализированы. Выйдите и войдите снова.' };
-    if (bank.userEmail !== profile.email) {
-        return { ok: false, error: 'Счета принадлежат другому профилю (' + bank.userEmail + '). Операции недоступны.' };
-    }
+    if (bank.userEmail !== profile.email) return { ok: false, error: 'Счета принадлежат другому профилю (' + bank.userEmail + '). Операции недоступны.' };
     return { ok: true };
-}
-
-// Общая проверка суммы (ТЗ №4). Используется и для цен товаров в admin.js (ТЗ №5).
-function parseAmount(raw) {
-    const trimmed = String(raw).trim();
-    if (trimmed === '') {
-        return { ok: false, error: 'Введите сумму.' };
-    }
-    const value = Number(trimmed);
-    if (Number.isNaN(value)) {
-        return { ok: false, error: 'Сумма должна быть числом, например 500 или 2500.' };
-    }
-    if (!Number.isSafeInteger(value)) {
-        return { ok: false, error: 'Допускаются только целые числа в безопасном диапазоне: без дробей, Infinity и переполнения.' };
-    }
-    if (value <= 0) {
-        return { ok: false, error: 'Сумма должна быть положительной (больше нуля).' };
-    }
-    return { ok: true, value: value };
 }
 
 function calcCreditInterest(amount) {
@@ -1162,7 +1067,6 @@ function buildNextBankState(type, amount, orderId = null) {
         case TX_TYPES.TOP_UP:
             newDebit = debit + amount;
             break;
-
         case TX_TYPES.CREDIT_TO_DEBIT:
         case TX_TYPES.PAYMENT_CREDIT: {
             interest = calcCreditInterest(amount);
@@ -1178,31 +1082,19 @@ function buildNextBankState(type, amount, orderId = null) {
             if (type === TX_TYPES.CREDIT_TO_DEBIT) newDebit = debit + amount;
             break;
         }
-
         case TX_TYPES.DEBIT_TO_CREDIT:
-            if (debt === 0) {
-                return { ok: false, error: 'Задолженности нет — погашение недоступно.' };
-            }
-            if (amount > debit) {
-                return { ok: false, error: 'Недостаточно средств на Debit для погашения.' };
-            }
-            if (amount > debt) {
-                return { ok: false, error: `Сумма превышает текущую задолженность (${formatPrice(debt)} ₽).` };
-            }
+            if (debt === 0) return { ok: false, error: 'Задолженности нет — погашение недоступно.' };
+            if (amount > debit) return { ok: false, error: 'Недостаточно средств на Debit для погашения.' };
+            if (amount > debt) return { ok: false, error: `Сумма превышает текущую задолженность (${formatPrice(debt)} ₽).` };
             newDebit = debit - amount;
             newDebt = debt - amount;
             break;
-
         case TX_TYPES.PAYMENT_DEBIT:
             if (amount > debit) {
-                return {
-                    ok: false,
-                    error: `Недостаточно средств на Debit: нужно ${formatPrice(amount)} ₽, доступно ${formatPrice(debit)} ₽.`
-                };
+                return { ok: false, error: `Недостаточно средств на Debit: нужно ${formatPrice(amount)} ₽, доступно ${formatPrice(debit)} ₽.` };
             }
             newDebit = debit - amount;
             break;
-
         default:
             return { ok: false, error: 'Неизвестный тип операции.' };
     }
@@ -1237,10 +1129,7 @@ function buildNextBankState(type, amount, orderId = null) {
 
 function commitBankState(nextState) {
     const integrityError = getBankStateError(nextState);
-    if (integrityError) {
-        showMessage('Операция отклонена: ' + integrityError);
-        return false;
-    }
+    if (integrityError) { showMessage('Операция отклонена: ' + integrityError); return false; }
     try {
         localStorage.setItem(STORAGE_KEYS.bank, JSON.stringify(nextState));
     } catch (e) {
@@ -1250,10 +1139,11 @@ function commitBankState(nextState) {
     bank = nextState;
     renderBank();
     renderHistory();
-    refreshAdminViews(); // ТЗ №5: оплата обновляет админ-заказы и аналитику
+    refreshAdminViews();
     return true;
 }
 
+// Определение оплаты — единый источник os_bank (ТЗ №6, шаг 5)
 function isOrderPaid(order) {
     return Boolean(bank) && bank.userEmail === order.userEmail &&
         bank.transactions.some(t =>
@@ -1268,28 +1158,20 @@ function getOrderDisplayStatus(order) {
 function payOrder(orderId) {
     const errEl = document.getElementById('pay-error-' + orderId);
     if (errEl) errEl.classList.add('hidden');
-    const fail = (msg) => {
-        if (errEl) showFormError(errEl, msg);
-        else showMessage(msg);
-    };
-
+    const fail = (msg) => { if (errEl) showFormError(errEl, msg); else showMessage(msg); };
     const access = checkBankAccess();
     if (!access.ok) { fail(access.error); return; }
-
     const order = orders.find(o => o.id === orderId);
     if (!order) { fail('Заказ не найден.'); return; }
     if (order.userEmail !== profile.email) { fail('Заказ принадлежит другому профилю.'); return; }
     if (isOrderPaid(order)) { fail('Заказ уже оплачен. Повторная оплата запрещена.'); return; }
     if (!PAYMENT_METHODS.includes(order.paymentMethod)) { fail('Недопустимый способ оплаты заказа.'); return; }
-
     const amount = order.total;
     if (!Number.isSafeInteger(amount) || amount <= 0) { fail('Некорректная сумма заказа.'); return; }
-
     const type = order.paymentMethod === 'Debit' ? TX_TYPES.PAYMENT_DEBIT : TX_TYPES.PAYMENT_CREDIT;
     const result = buildNextBankState(type, amount, order.id);
     if (!result.ok) { fail(result.error); return; }
     if (!commitBankState(result.state)) { fail('Операция отменена: не удалось сохранить состояние.'); return; }
-
     showMessage(`Учебная оплата выполнена. Заказ №${order.id} • ${formatPrice(amount)} ₽ (${order.paymentMethod}).`);
 }
 
@@ -1312,10 +1194,7 @@ function handleBankForm(formId, inputId, errorId, type, successText) {
         if (!parsed.ok) { showFormError(errorEl, parsed.error); return; }
         const result = buildNextBankState(type, parsed.value, null);
         if (!result.ok) { showFormError(errorEl, result.error); return; }
-        if (!commitBankState(result.state)) {
-            showFormError(errorEl, 'Не удалось сохранить состояние. Операция отменена.');
-            return;
-        }
+        if (!commitBankState(result.state)) { showFormError(errorEl, 'Не удалось сохранить состояние. Операция отменена.'); return; }
         input.value = '';
         showMessage(successText(parsed.value, result.state));
     });
