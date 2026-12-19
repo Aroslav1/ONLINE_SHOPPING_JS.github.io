@@ -1,8 +1,3 @@
-/* ============================================================
-   ТЗ №5 — ADMIN PANEL & ANALYTICS (ТЗ №6: использует общие
-   функции parseId/parseAmount/findProductAny/isOrderPaid из script.js)
-   ============================================================ */
-
 const FULFILLMENT_STAGES = Object.freeze(['NEW', 'PROCESSING', 'SHIPPED', 'COMPLETED']);
 const FULFILLMENT_FLOW = Object.freeze({
     NEW: 'PROCESSING',
