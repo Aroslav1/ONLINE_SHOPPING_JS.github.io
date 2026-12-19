@@ -75,17 +75,10 @@ const STORAGE_KEYS = {
 
 const CATALOG_DEFAULT_CATEGORIES = ['Электроника', 'Одежда', 'Дом'];
 
-/* ============================================================
-   ОБЩИЕ ФУНКЦИИ (ТЗ №6, шаг 5): поиск, расчёт корзины, проверка
-   ввода, определение оплаты, чтение/запись, обновление интерфейса
-   ============================================================ */
-
-// Поиск товара по ID в общем списке (включая архивные)
 function findProductAny(id) {
     return catalogState ? catalogState.products.find(p => p.id === id) : undefined;
 }
 
-// Единый расчёт корзины по ТЕКУЩЕМУ каталогу (используется везде)
 function calcCartTotals() {
     let positions = 0, units = 0, total = 0;
     cart.forEach(item => {
@@ -105,7 +98,6 @@ function getUnavailableCartItems() {
     });
 }
 
-// Проверка ID: положительное безопасное целое
 function parseId(raw) {
     const v = Number(String(raw).trim());
     if (!Number.isSafeInteger(v) || v <= 0) {
@@ -114,7 +106,6 @@ function parseId(raw) {
     return { ok: true, value: v };
 }
 
-// Проверка денежной суммы (банк + цены товаров)
 function parseAmount(raw) {
     const trimmed = String(raw).trim();
     if (trimmed === '') return { ok: false, error: 'Введите сумму.' };
@@ -144,7 +135,6 @@ function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// Индикаторы навигации (ТЗ №6, шаг 3)
 function updateCartBadge() {
     const el = document.getElementById('cart-badge');
     if (el) el.textContent = calcCartTotals().units;
@@ -158,10 +148,6 @@ function updateNavUser() {
 function refreshAdminViews() {
     if (typeof renderAdminAll === 'function') renderAdminAll();
 }
-
-/* ============================================================
-   Общий слой каталога os_catalog (ТЗ №5)
-   ============================================================ */
 
 function getCatalogStateError(s) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) return 'запись не является объектом';
@@ -301,10 +287,6 @@ async function loadCatalog() {
     refreshAdminViews();
 }
 
-/* ============================================================
-   Хранение и восстановление
-   ============================================================ */
-
 function saveToStorage(key, data) {
     try {
         localStorage.setItem(key, JSON.stringify(data));
@@ -385,10 +367,6 @@ navHistory.addEventListener('click', () => {
     renderHistory();
 });
 
-/* ============================================================
-   Каталог покупателя
-   ============================================================ */
-
 function getFilteredCatalog() {
     let result = catalog.slice();
     if (currentCategory !== 'all') result = result.filter(p => p.category === currentCategory);
@@ -442,10 +420,6 @@ function showDetails(id) {
         ${product.category} • <strong>${formatPrice(product.price)} ₽</strong>
     `;
 }
-
-/* ============================================================
-   Корзина
-   ============================================================ */
 
 function addToCart(productId) {
     const product = findProductAny(productId);
@@ -533,10 +507,6 @@ function renderCart() {
     updateCartBadge();
 }
 
-/* ============================================================
-   Профиль, вход, выход
-   ============================================================ */
-
 registerForm.addEventListener('submit', (e) => {
     e.preventDefault();
     registerError.classList.add('hidden');
@@ -579,7 +549,6 @@ document.getElementById('logout-btn').addEventListener('click', () => {
     renderAccount();
     renderBank();
     updateNavUser();
-    // ТЗ №6, шаг 4: закрываем личные разделы; корзина и история сохраняются
     const personal = [sectionBank, sectionHistory, sectionAccount];
     if (personal.some(s => !s.classList.contains('hidden'))) {
         switchSection(sectionCatalog);
@@ -612,10 +581,6 @@ function renderAccount() {
     }
     updateNavUser();
 }
-
-/* ============================================================
-   Checkout и история заказов
-   ============================================================ */
 
 document.getElementById('checkout-btn').addEventListener('click', () => {
     checkoutError.classList.add('hidden');
@@ -704,7 +669,6 @@ checkoutForm.addEventListener('submit', (e) => {
     checkoutFormBlock.classList.add('hidden');
     checkoutForm.reset();
     showMessage(`Учебный заказ создан. Оплата не выполнялась. Заказ №${newOrderId} на ${formatPrice(total)} ₽. Оплатите его ниже.`);
-    // ТЗ №6: полный цикл — сразу показываем историю с кнопкой «Оплатить»
     switchSection(sectionHistory);
     navHistory.classList.add('active');
     renderHistory();
@@ -752,10 +716,6 @@ function renderHistory() {
         historyListEl.appendChild(card);
     });
 }
-
-/* ============================================================
-   Фильтры и обработчики каталога
-   ============================================================ */
 
 function applyFilters() {
     const searchValue = searchInput.value.trim();
@@ -841,10 +801,6 @@ function init() {
 
 init();
 
-/* ============================================================
-   Вход через Google (без изменений)
-   ============================================================ */
-
 const GOOGLE_CLIENT_ID = '337846455930-vt15eocdn7sj2udgvk1fejoqiodqq703.apps.googleusercontent.com';
 const googleBtnEl = document.getElementById('google-btn');
 const googleAuthError = document.getElementById('google-auth-error');
@@ -919,10 +875,6 @@ function initGoogleAuth() {
         }
     }, 200);
 })();
-
-/* ============================================================
-   ТЗ №4 — BANKING & PAYMENT SYSTEM (без изменений)
-   ============================================================ */
 
 const TX_TYPES = Object.freeze({
     TOP_UP: 'TOP_UP',
@@ -1143,7 +1095,6 @@ function commitBankState(nextState) {
     return true;
 }
 
-// Определение оплаты — единый источник os_bank (ТЗ №6, шаг 5)
 function isOrderPaid(order) {
     return Boolean(bank) && bank.userEmail === order.userEmail &&
         bank.transactions.some(t =>
