@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping v6.0</title>
+    <title>Online Shopping v7.0</title>
     <link rel="stylesheet" href="style.css">
     <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
-<h1>Online Shopping v6.0</h1>
+<h1>Online Shopping v7.0</h1>
 
 <nav class="main-nav">
     <button id="nav-catalog" class="nav-btn active">Каталог</button>
@@ -307,7 +307,7 @@
     </div>
 </section>
 
-<script src="script.js"></script>
-<script src="admin.js"></script>
+<!-- ТЗ №7: единственная точка входа — ES-модуль. Старые script.js/admin.js НЕ подключаются. -->
+<script type="module" src="./js/main.js"></script>
 </body>
 </html>
