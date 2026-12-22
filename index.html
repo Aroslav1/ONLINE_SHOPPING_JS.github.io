@@ -1,313 +1,545 @@
+```html
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping v7.0</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Shopping v7.0</title>
+<style>
+:root{
+  --bg:#0e0b1e; --bg2:#151030; --surface:#1c1640; --surface2:#241b52; --overlay:#2b2160;
+  --line:#3a2f74; --line2:#4b3d92;
+  --ink:#f4f1ff; --ink-dim:#b9b0e6; --ink-mute:#8a80c0;
+  --violet:#7c5cff; --violet2:#9d7bff; --indigo:#5b3df0;
+  --amber:#ffb020; --amber2:#ffcf5c; --emerald:#22d39a; --emerald2:#5cf0c0;
+  --magenta:#ff4d9d; --magenta2:#ff7cc0; --blue:#38bdf8; --red:#ff5470;
+  --grad-hero:linear-gradient(135deg,#7c5cff 0%,#ff4d9d 55%,#ffb020 120%);
+  --grad-card:linear-gradient(160deg,#241b52,#1a1440);
+  --grad-amber:linear-gradient(135deg,#ffb020,#ff7a3d);
+  --grad-emerald:linear-gradient(135deg,#22d39a,#38bdf8);
+  --grad-violet:linear-gradient(135deg,#7c5cff,#5b3df0);
+  --shadow:0 18px 50px -18px rgba(0,0,0,.7);
+  --r:16px; --r-sm:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); min-height:100vh; line-height:1.5;
+  background-image:
+    radial-gradient(900px 500px at 85% -10%,rgba(255,77,157,.16),transparent 60%),
+    radial-gradient(800px 520px at -10% 8%,rgba(124,92,255,.20),transparent 60%),
+    radial-gradient(700px 600px at 50% 110%,rgba(34,211,154,.10),transparent 60%);
+  background-attachment:fixed;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--violet),var(--magenta));border-radius:20px;border:3px solid var(--bg2)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(var(--violet2),var(--magenta2))}
+*{scrollbar-color:var(--violet) var(--bg2);scrollbar-width:thin}
+
+header{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+  background:linear-gradient(180deg,rgba(20,15,45,.92),rgba(20,15,45,.72));
+  border-bottom:1px solid var(--line);}
+.head-in{max-width:1180px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;letter-spacing:.3px}
+.brand .logo{width:38px;height:38px;border-radius:11px;background:var(--grad-hero);display:grid;place-items:center;font-size:20px;box-shadow:0 6px 20px -6px var(--magenta)}
+.brand small{display:block;font-size:11px;font-weight:600;color:var(--ink-mute);letter-spacing:2px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.nav-btn{background:transparent;color:var(--ink-dim);border:1px solid transparent;padding:9px 14px;border-radius:11px;cursor:pointer;font-size:14px;font-weight:600;transition:.18s;position:relative}
+.nav-btn:hover{color:var(--ink);background:var(--surface);border-color:var(--line)}
+.nav-btn.active{color:#fff;background:var(--grad-violet);box-shadow:0 8px 22px -10px var(--violet)}
+.nav-btn.admin{color:var(--amber2)}
+.nav-btn.admin.active{background:var(--grad-amber);color:#241500}
+.nav-btn .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:20px;background:var(--magenta);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;box-shadow:0 4px 12px -3px var(--magenta)}
+.meta{max-width:1180px;margin:0 auto;padding:0 20px 12px;display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-mute)}
+.meta b{color:var(--amber2)}
+.meta .chip{background:var(--surface);border:1px solid var(--line);padding:5px 12px;border-radius:20px}
+
+main{max-width:1180px;margin:0 auto;padding:26px 20px 80px;position:relative;z-index:1}
+section{display:none;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+section.on{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.sec-head{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+h2{font-size:28px;font-weight:800;letter-spacing:.2px}
+h2 .grad{background:var(--grad-hero);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--ink-mute);font-size:14px}
+h3{font-size:16px;font-weight:700;margin:18px 0 10px;color:var(--ink)}
+.card{background:var(--grad-card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:16px}
+
+button{font-family:inherit;cursor:pointer;border:none;border-radius:11px;padding:10px 16px;font-size:14px;font-weight:700;color:#fff;background:var(--grad-violet);transition:.16s;box-shadow:0 8px 20px -12px var(--violet)}
+button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+button:active{transform:translateY(0)}
+button.ghost{background:var(--surface2);color:var(--ink-dim);border:1px solid var(--line);box-shadow:none}
+button.ghost:hover{color:var(--ink);border-color:var(--line2)}
+button.amber{background:var(--grad-amber);color:#241500}
+button.emerald{background:var(--grad-emerald);color:#04231a}
+button.danger{background:linear-gradient(135deg,#ff5470,#ff2d78);color:#fff}
+button.sm{padding:6px 11px;font-size:12.5px;border-radius:9px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+input,select{font-family:inherit;background:var(--bg2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:14px;transition:.15s;width:100%}
+input:focus,select:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+input::placeholder{color:var(--ink-mute)}
+label{font-size:13px;color:var(--ink-dim);font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.row>*{flex:1;min-width:130px}
+.row .fix{flex:0 0 auto;min-width:0}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.cat-btn{background:var(--surface2);color:var(--ink-dim);border:1px solid var(--line);box-shadow:none;padding:8px 14px;border-radius:20px;font-size:13px}
+.cat-btn.active{background:var(--grad-amber);color:#241500;border-color:transparent}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px}
+.prod{background:var(--grad-card);border:1px solid var(--line);border-radius:var(--r);padding:16px;position:relative;overflow:hidden;transition:.2s}
+.prod::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--grad-hero);opacity:.85}
+.prod:hover{transform:translateY(-4px);border-color:var(--line2);box-shadow:0 22px 44px -20px rgba(124,92,255,.5)}
+.prod .pid{font-size:11px;font-weight:800;color:var(--ink-mute);letter-spacing:1px}
+.prod .pname{font-size:17px;font-weight:800;margin:6px 0 2px}
+.prod .pcat{display:inline-block;font-size:11.5px;color:var(--blue);background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3);padding:2px 9px;border-radius:20px;margin-bottom:10px}
+.prod .pprice{font-size:22px;font-weight:900;background:var(--grad-amber);-webkit-background-clip:text;background-clip:text;color:transparent}
+.prod .pact{display:flex;gap:8px;margin-top:12px}
+.prod .pact button{flex:1}
+.empty{color:var(--ink-mute);text-align:center;padding:34px;border:1px dashed var(--line);border-radius:var(--r);background:rgba(255,255,255,.02)}
+
+.cart-item{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;margin-bottom:10px}
+.cart-item .ci-name{font-weight:700}
+.cart-item .ci-sub{font-size:13px;color:var(--ink-dim)}
+.unavail{color:var(--red);font-weight:800;font-size:12px}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:32px;height:32px;padding:0;border-radius:9px;background:var(--surface2);border:1px solid var(--line);box-shadow:none;color:var(--ink)}
+.summary{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:linear-gradient(135deg,rgba(255,176,32,.14),rgba(255,77,157,.12));border:1px solid var(--line2);border-radius:var(--r);padding:16px;margin:14px 0}
+.summary .tot{font-size:24px;font-weight:900;background:var(--grad-amber);-webkit-background-clip:text;background-clip:text;color:transparent;margin-left:auto}
+
+.bank-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.bank-card{border-radius:var(--r);padding:20px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.bank-card.debit{background:linear-gradient(150deg,rgba(34,211,154,.18),rgba(56,189,248,.10));border-color:rgba(34,211,154,.35)}
+.bank-card.credit{background:linear-gradient(150deg,rgba(255,77,157,.16),rgba(124,92,255,.12));border-color:rgba(255,77,157,.35)}
+.bank-card h3{margin:0 0 6px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-dim)}
+.bank-card .big{font-size:34px;font-weight:900}
+.bank-card.debit .big{color:var(--emerald2)}
+.bank-card.credit .big{color:var(--magenta2)}
+.bank-card .kv{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink-dim);margin-top:6px}
+.bank-card .kv b{color:var(--ink)}
+.hint{font-size:12.5px;color:var(--ink-mute);margin-top:10px}
+.tx{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--violet);border-radius:var(--r-sm);padding:11px 14px;margin-bottom:8px;font-size:13.5px}
+.tx .t-type{font-weight:800}
+.tx .t-meta{color:var(--ink-mute);font-size:12px;margin-top:3px}
+.tx.pay{border-left-color:var(--emerald)}
+.tx.credit{border-left-color:var(--magenta)}
+
+.order-card{background:var(--grad-card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.order-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.order-head .oid{font-weight:800;font-size:16px}
+.tag{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;letter-spacing:.4px}
+.tag.paid{background:rgba(34,211,154,.16);color:var(--emerald2);border:1px solid rgba(34,211,154,.4)}
+.tag.unpaid{background:rgba(255,176,32,.16);color:var(--amber2);border:1px solid rgba(255,176,32,.4)}
+.tag.pay{background:rgba(56,189,248,.14);color:var(--blue);border:1px solid rgba(56,189,248,.35)}
+.tag.stage{background:rgba(124,92,255,.18);color:var(--violet2);border:1px solid rgba(124,92,255,.4)}
+.order-items{list-style:none;margin:8px 0;font-size:13.5px;color:var(--ink-dim)}
+.order-items li{padding:2px 0}
+.order-total{font-weight:900;font-size:17px;color:var(--amber2)}
+.err{color:var(--red);font-weight:700;font-size:13px;margin-top:8px;background:rgba(255,84,112,.1);border:1px solid rgba(255,84,112,.3);padding:8px 12px;border-radius:9px}
+.hidden{display:none!important}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left}
+th{background:var(--surface2);color:var(--ink-dim);font-size:12px;letter-spacing:.5px;text-transform:uppercase}
+tr.arch td{color:var(--ink-mute);background:rgba(255,255,255,.02)}
+.cat-row{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 14px;margin-bottom:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}
+.stat{background:var(--grad-card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.stat .lbl{font-size:12px;color:var(--ink-mute);letter-spacing:.4px}
+.stat .val{font-size:24px;font-weight:900;margin-top:4px;background:var(--grad-hero);-webkit-background-clip:text;background-clip:text;color:transparent}
+.top-item{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:var(--r-sm);padding:10px 14px;margin-bottom:8px}
+.top-item .rank{width:30px;height:30px;border-radius:9px;background:var(--grad-amber);color:#241500;font-weight:900;display:grid;place-items:center}
+
+#toast{position:fixed;top:86px;right:20px;z-index:100;display:flex;flex-direction:column;gap:10px;max-width:340px}
+.toast{background:var(--overlay);border:1px solid var(--line2);border-left:4px solid var(--emerald);border-radius:12px;padding:12px 16px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow);animation:tin .3s cubic-bezier(.2,.9,.2,1)}
+.toast.err{border-left-color:var(--red)}
+.toast.info{border-left-color:var(--blue)}
+@keyframes tin{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.avatar{width:46px;height:46px;border-radius:50%;border:2px solid var(--violet);object-fit:cover}
+.guest-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+hr{border:none;border-top:1px solid var(--line);margin:16px 0}
+@media(max-width:720px){.head-in{gap:10px}nav{margin-left:0;width:100%}h2{font-size:22px}.summary .tot{margin-left:0}}
+</style>
 </head>
 <body>
+<header>
+  <div class="head-in">
+    <div class="brand"><span class="logo">🛍</span><span>Online Shopping<small>V7.0 · MODULES</small></span></div>
+    <nav id="nav">
+      <button class="nav-btn active" data-sec="catalog">Каталог</button>
+      <button class="nav-btn" data-sec="cart">Корзина<span class="badge" id="cartBadge">0</span></button>
+      <button class="nav-btn" data-sec="account">Кабинет</button>
+      <button class="nav-btn" data-sec="bank">Банк</button>
+      <button class="nav-btn" data-sec="history">Заказы</button>
+      <button class="nav-btn admin hidden" data-sec="a-products">Админ·Товары</button>
+      <button class="nav-btn admin hidden" data-sec="a-categories">Админ·Категории</button>
+      <button class="nav-btn admin hidden" data-sec="a-orders">Админ·Заказы</button>
+      <button class="nav-btn admin hidden" data-sec="a-analytics">Админ·Аналитика</button>
+    </nav>
+  </div>
+  <div class="meta">
+    <span class="chip">Пользователь: <b id="mUser">Гость</b></span>
+    <span class="chip">Корзина: <b id="mCart">0</b> шт.</span>
+    <span class="chip">Режим: <b id="mMode">покупатель</b></span>
+  </div>
+</header>
+<div id="toast"></div>
+<main>
 
-<h1>Online Shopping v7.0</h1>
-
-<nav class="main-nav">
-    <button id="nav-catalog" class="nav-btn active">Каталог</button>
-    <button id="nav-cart" class="nav-btn">Корзина</button>
-    <button id="nav-account" class="nav-btn">Личный кабинет</button>
-    <button id="nav-bank" class="nav-btn">Банк</button>
-    <button id="nav-history" class="nav-btn">История заказов</button>
-    <button id="nav-admin-products" class="nav-btn admin-nav hidden">Админ • Товары</button>
-    <button id="nav-admin-categories" class="nav-btn admin-nav hidden">Админ • Категории</button>
-    <button id="nav-admin-orders" class="nav-btn admin-nav hidden">Админ • Заказы</button>
-    <button id="nav-admin-analytics" class="nav-btn admin-nav hidden">Админ • Аналитика</button>
-</nav>
-
-<div class="nav-meta">
-    <span>Пользователь: <strong id="nav-user">Гость</strong></span>
-    <span>Корзина: <strong id="cart-badge">0</strong> шт.</span>
-</div>
-
-<div id="message" class="message hidden"></div>
-
-<section id="section-catalog">
-    <h2>Каталог товаров</h2>
-    <div class="filters">
-        <div>
-            <strong>Категории:</strong>
-            <span id="category-buttons"></span>
-        </div>
-        <div>
-            <input type="text" id="search-input" placeholder="Поиск:">
-            <input type="number" id="min-price" placeholder="Цена от:">
-            <input type="number" id="max-price" placeholder="до:">
-            <button id="apply-btn">Применить</button>
-            <button id="reset-btn">Сбросить фильтры</button>
-        </div>
-        <div>
-            <button id="sort-asc">По возрастанию цены</button>
-            <button id="sort-desc">По убыванию цены</button>
-        </div>
+<section id="sec-catalog" class="on">
+  <div class="sec-head"><h2>Каталог <span class="grad">товаров</span></h2><span class="sub" id="foundCount">Найдено: 0</span></div>
+  <div class="panel">
+    <div class="filters" id="catBtns"></div>
+    <div class="row">
+      <div><label>Поиск</label><input id="fSearch" placeholder="например: лампа"></div>
+      <div><label>Цена от</label><input id="fMin" type="number" placeholder="0"></div>
+      <div><label>Цена до</label><input id="fMax" placeholder="∞"></div>
+      <div class="fix"><button id="fApply">Применить</button></div>
+      <div class="fix"><button class="ghost" id="fReset">Сбросить</button></div>
+      <div class="fix"><button class="ghost" id="fAsc">↑ цена</button></div>
+      <div class="fix"><button class="ghost" id="fDesc">↓ цена</button></div>
     </div>
-    <p>Найдено: <span id="found-count">0</span></p>
-    <div id="catalog-list"></div>
-    <p id="catalog-empty" class="hidden">Товары не найдены</p>
-    <div class="details-controls">
-        <h3>Информация о товаре</h3>
-        <label>ID: <input type="number" id="detail-id" min="1"></label>
-        <button id="show-detail-btn">Подробнее</button>
-        <button id="add-to-cart-btn">Добавить в корзину</button>
+  </div>
+  <div class="grid" id="catalogGrid"></div>
+  <div class="empty hidden" id="catalogEmpty">Товары не найдены</div>
+  <div class="panel" style="margin-top:18px">
+    <h3>Быстрый выбор по ID</h3>
+    <div class="row">
+      <div><label>ID товара</label><input id="detailId" type="number" min="1" placeholder="1–9"></div>
+      <div class="fix"><button class="ghost" id="detailBtn">Подробнее</button></div>
+      <div class="fix"><button class="amber" id="quickAdd">В корзину</button></div>
     </div>
-    <div id="detail-error" class="error hidden"></div>
-    <div id="detail-block" class="hidden"></div>
+    <div id="detailBox" class="hidden" style="margin-top:12px"></div>
+    <div id="detailErr" class="err hidden"></div>
+  </div>
 </section>
 
-<section id="section-cart" class="hidden">
-    <h2>Корзина</h2>
-    <div id="cart-list"></div>
-    <p id="cart-empty" class="hidden">Корзина пуста</p>
-    <div class="cart-summary">
-        <span>Позиций: <strong id="cart-positions">0</strong></span>
-        <span>Единиц: <strong id="cart-units">0</strong></span>
-        <span>ИТОГО: <strong id="cart-total">0 ₽</strong></span>
-    </div>
-    <button id="clear-cart-btn">Очистить корзину</button>
-    <button id="checkout-btn">Оформить заказ</button>
-    <div id="checkout-form-block" class="hidden">
-        <h3>Оформление заказа</h3>
-        <div id="checkout-summary"></div>
-        <form id="checkout-form" novalidate>
-            <div class="form-group">
-                <label>Имя получателя:
-                    <input type="text" id="checkout-name">
-                </label>
-            </div>
-            <div class="form-group">
-                <label>Адрес доставки:
-                    <input type="text" id="checkout-address">
-                </label>
-            </div>
-            <div class="form-group">
-                <strong>Способ оплаты:</strong>
-                <label><input type="radio" name="payment" value="Debit"> Debit</label>
-                <label><input type="radio" name="payment" value="Credit"> Credit</label>
-            </div>
-            <div class="form-group">
-                <button type="submit" id="confirm-order-btn">Подтвердить заказ</button>
-                <button type="button" id="back-to-cart-btn">Назад в корзину</button>
-            </div>
-        </form>
-        <div id="checkout-error" class="error hidden"></div>
-    </div>
-</section>
-
-<section id="section-account" class="hidden">
-    <h2>Личный кабинет</h2>
-    <div id="guest-block">
-        <h3>Регистрация</h3>
-        <form id="register-form" novalidate>
-            <div class="form-group">
-                <label>Имя: <input type="text" id="reg-name"></label>
-            </div>
-            <div class="form-group">
-                <label>Email: <input type="email" id="reg-email"></label>
-            </div>
-            <button type="submit">Зарегистрироваться</button>
-        </form>
-        <div id="register-error" class="error hidden"></div>
-        <hr>
-        <h3>Вход</h3>
-        <form id="login-form" novalidate>
-            <div class="form-group">
-                <label>Email: <input type="email" id="login-email"></label>
-            </div>
-            <button type="submit">Войти</button>
-        </form>
-        <div id="login-error" class="error hidden"></div>
-        <hr>
-        <h3>Вход через Google</h3>
-        <div id="google-btn"></div>
-        <div id="google-auth-error" class="error hidden"></div>
-    </div>
-    <div id="user-block" class="hidden">
-        <img id="account-avatar" class="avatar hidden" alt="Аватар" referrerpolicy="no-referrer">
-        <p><strong>Имя:</strong> <span id="account-name"></span></p>
-        <p><strong>Email:</strong> <span id="account-email"></span></p>
-        <p><strong>Заказов:</strong> <span id="account-orders-count">0</span></p>
-        <p id="account-no-orders" class="hidden">У вас пока нет заказов</p>
-        <button id="account-bank-btn">Банк</button>
-        <button id="admin-mode-btn">Режим администратора</button>
-        <button id="logout-btn">Выйти</button>
-    </div>
-</section>
-
-<section id="section-bank" class="hidden">
-    <h2>Банк — учебные счета</h2>
-    <div id="bank-guest-block">
-        <p>Банковские операции доступны только после учебного входа.</p>
-        <button id="bank-login-btn">Перейти ко входу</button>
-    </div>
-    <div id="bank-error-block" class="error hidden"></div>
-    <div id="bank-content" class="hidden">
-        <p><strong>Владелец счетов:</strong> <span id="bank-owner-email"></span></p>
-        <div class="bank-cards">
-            <div class="bank-card">
-                <h3>Debit Account</h3>
-                <p>Баланс: <strong id="bank-debit-balance" class="bank-sum">0 ₽</strong></p>
-                <form id="topup-form" novalidate>
-                    <label>Сумма, ₽:
-                        <input type="text" id="topup-amount" inputmode="numeric" placeholder="например, 5000">
-                    </label>
-                    <button type="submit">Пополнить</button>
-                </form>
-                <div id="topup-error" class="error hidden"></div>
-            </div>
-            <div class="bank-card">
-                <h3>Credit Account</h3>
-                <p>Кредитный лимит: <strong id="bank-credit-limit">0 ₽</strong></p>
-                <p>Задолженность: <strong id="bank-credit-debt">0 ₽</strong></p>
-                <p>Доступный кредит: <strong id="bank-credit-available" class="bank-sum">0 ₽</strong></p>
-                <p class="bank-hint">При каждом новом использовании кредита начисляется разовая надбавка 10%
-                    (округляется до целого рубля и сразу входит в долг). Это учебная имитация, не реальный банк.</p>
-            </div>
-        </div>
-        <div class="bank-transfers">
-            <h3>Переводы между счетами</h3>
-            <form id="credit-to-debit-form" novalidate>
-                <label>Сумма, ₽:
-                    <input type="text" id="credit-to-debit-amount" inputmode="numeric" placeholder="например, 2000">
-                </label>
-                <button type="submit">Credit → Debit</button>
-            </form>
-            <div id="credit-to-debit-error" class="error hidden"></div>
-            <form id="debit-to-credit-form" novalidate>
-                <label>Сумма, ₽:
-                    <input type="text" id="debit-to-credit-amount" inputmode="numeric" placeholder="например, 1000">
-                </label>
-                <button type="submit">Debit → Credit (погасить долг)</button>
-            </form>
-            <div id="debit-to-credit-error" class="error hidden"></div>
-        </div>
-        <div class="bank-history">
-            <h3>История операций</h3>
-            <p id="bank-tx-summary" class="hidden"></p>
-            <div id="bank-tx-list"></div>
-            <p id="bank-tx-empty" class="hidden">Операций пока нет</p>
-        </div>
-    </div>
-</section>
-
-<section id="section-history" class="hidden">
-    <h2>История заказов</h2>
-    <div id="history-list"></div>
-    <p id="history-empty" class="hidden">У вас пока нет заказов</p>
-</section>
-
-<section id="section-admin-products" class="hidden">
-    <h2>Админ • Товары</h2>
-    <div id="admin-products-error" class="error hidden"></div>
-    <p>Активных: <strong id="admin-active-count">0</strong> •
-       Архивных: <strong id="admin-archived-count">0</strong> •
-       Следующий ID: <strong id="admin-next-id">—</strong></p>
-    <table class="admin-table">
-        <thead>
-            <tr><th>ID</th><th>Название</th><th>Категория</th><th>Цена</th><th>Состояние</th><th>Действия</th></tr>
-        </thead>
-        <tbody id="admin-products-tbody"></tbody>
-    </table>
-    <h3>Добавить товар (ID выдаётся автоматически)</h3>
-    <form id="product-create-form" novalidate>
-        <input type="text" id="create-name" placeholder="Название">
-        <select id="create-category"></select>
-        <input type="text" id="create-price" inputmode="numeric" placeholder="Цена, ₽">
-        <button type="submit">Добавить</button>
+<section id="sec-cart">
+  <div class="sec-head"><h2>Ваша <span class="grad">корзина</span></h2></div>
+  <div id="cartList"></div>
+  <div class="empty hidden" id="cartEmpty">Корзина пуста — добавьте товары из каталога</div>
+  <div class="summary"><span>Позиций: <b id="cPos">0</b></span><span>Единиц: <b id="cUnits">0</b></span><span class="tot" id="cTotal">0 ₽</span></div>
+  <div class="row"><div class="fix"><button class="ghost" id="clearCart">Очистить</button></div><div class="fix"><button class="emerald" id="checkoutOpen">Оформить заказ</button></div></div>
+  <div class="panel hidden" id="checkoutBox" style="margin-top:16px">
+    <h3>Оформление заказа</h3>
+    <div id="checkoutSummary" style="margin-bottom:12px"></div>
+    <form id="checkoutForm">
+      <div class="row">
+        <div><label>Имя получателя</label><input id="coName"></div>
+        <div><label>Адрес доставки</label><input id="coAddr" placeholder="Учебная, 10"></div>
+      </div>
+      <div style="margin:12px 0"><label>Способ оплаты:</label>
+        <label style="margin-left:12px"><input type="radio" name="pm" value="Debit" style="width:auto"> Debit</label>
+        <label style="margin-left:12px"><input type="radio" name="pm" value="Credit" style="width:auto"> Credit</label>
+      </div>
+      <div class="row"><div class="fix"><button type="submit" class="emerald">Подтвердить заказ</button></div><div class="fix"><button type="button" class="ghost" id="coBack">Назад</button></div></div>
+      <div id="coErr" class="err hidden"></div>
     </form>
-    <div id="product-create-error" class="error hidden"></div>
-    <h3>Редактировать товар</h3>
-    <form id="product-edit-form" novalidate>
-        <label>ID: <input type="text" id="edit-id" inputmode="numeric" class="short-input"></label>
-        <button type="button" id="edit-load-btn">Выбрать</button>
-        <input type="text" id="edit-name" placeholder="Название">
-        <select id="edit-category"></select>
-        <input type="text" id="edit-price" inputmode="numeric" placeholder="Цена, ₽">
-        <button type="submit">Сохранить</button>
-    </form>
-    <div id="product-edit-error" class="error hidden"></div>
-    <p class="bank-hint">Удаление разрешено только для товаров, которых нет ни в корзине, ни в заказах.
-        Иначе используйте архив. Удалённые ID повторно не используются.</p>
+  </div>
 </section>
 
-<section id="section-admin-categories" class="hidden">
-    <h2>Админ • Категории</h2>
-    <div id="admin-categories-error" class="error hidden"></div>
-    <div id="admin-categories-list"></div>
-    <h3>Добавить категорию</h3>
-    <form id="category-add-form" novalidate>
-        <input type="text" id="category-add-name" placeholder="Название категории">
-        <button type="submit">Добавить</button>
-    </form>
-    <div id="category-add-error" class="error hidden"></div>
-    <h3>Переименовать категорию</h3>
-    <form id="category-rename-form" novalidate>
-        <select id="rename-old-category"></select>
-        <input type="text" id="rename-new-name" placeholder="Новое название">
-        <button type="submit">Переименовать</button>
-    </form>
-    <div id="category-rename-error" class="error hidden"></div>
-    <p class="bank-hint">Переименование обновляет категорию у всех связанных товаров (включая архивные).
-        Старые заказы не изменяются. Удаление — только для пустых категорий.</p>
-</section>
-
-<section id="section-admin-orders" class="hidden">
-    <h2>Админ • Заказы</h2>
-    <div id="admin-orders-error" class="error hidden"></div>
-    <div class="filters">
-        <label>Оплата:
-            <select id="admin-orders-payment-filter">
-                <option value="all">Все</option>
-                <option value="paid">Оплаченные</option>
-                <option value="unpaid">Неоплаченные</option>
-            </select>
-        </label>
-        <label>Стадия:
-            <select id="admin-orders-stage-filter">
-                <option value="all">Все стадии</option>
-                <option value="NEW">NEW</option>
-                <option value="PROCESSING">PROCESSING</option>
-                <option value="SHIPPED">SHIPPED</option>
-                <option value="COMPLETED">COMPLETED</option>
-            </select>
-        </label>
+<section id="sec-account">
+  <div class="sec-head"><h2>Личный <span class="grad">кабинет</span></h2></div>
+  <div id="guestBlock" class="guest-grid">
+    <div class="panel"><h3>Регистрация</h3>
+      <form id="regForm"><div style="margin-bottom:10px"><label>Имя</label><input id="regName"></div>
+      <div style="margin-bottom:12px"><label>Email</label><input id="regEmail" type="email"></div>
+      <button type="submit">Зарегистрироваться</button><div id="regErr" class="err hidden"></div></form>
     </div>
-    <div id="admin-orders-list"></div>
-    <p id="admin-orders-empty" class="hidden">Заказов не найдено</p>
-    <p class="bank-hint">Оплата вычисляется по банковским операциям (os_bank). Вручную пометить заказ
-        оплаченным нельзя. Переходы: NEW → PROCESSING (только после оплаты) → SHIPPED → COMPLETED.</p>
-</section>
-
-<section id="section-admin-analytics" class="hidden">
-    <h2>Админ • Аналитика (за всё время)</h2>
-    <div id="analytics-error" class="error hidden"></div>
-    <div id="analytics-content">
-        <div class="stats-grid">
-            <div class="stat-card">Активные товары<strong id="stat-active">0</strong></div>
-            <div class="stat-card">Архивные товары<strong id="stat-archived">0</strong></div>
-            <div class="stat-card">Всего заказов<strong id="stat-total">0</strong></div>
-            <div class="stat-card">Оплаченные<strong id="stat-paid">0</strong></div>
-            <div class="stat-card">Неоплаченные<strong id="stat-unpaid">0</strong></div>
-            <div class="stat-card">Сумма продаж<strong id="stat-revenue">0 ₽</strong></div>
-            <div class="stat-card">Средний чек<strong id="stat-avg">0 ₽</strong></div>
-            <div class="stat-card">Продано единиц<strong id="stat-units">0</strong></div>
-        </div>
-        <h3>Популярные товары (топ-5 по снимкам оплаченных заказов)</h3>
-        <div id="analytics-top"></div>
-        <p id="analytics-no-sales" class="hidden">Продаж пока нет</p>
-        <p class="bank-hint">Считаются только оплаченные заказы по сохранённым снимкам items.
-            Пополнения, переводы, погашения и проценты Credit в продажи не входят.</p>
+    <div class="panel"><h3>Вход</h3>
+      <form id="loginForm"><div style="margin-bottom:12px"><label>Email</label><input id="loginEmail" type="email"></div>
+      <button type="submit">Войти</button><div id="loginErr" class="err hidden"></div></form>
+      <hr><p class="hint">Учебный вход. Реальные пароли и карты не хранятся.</p>
     </div>
+  </div>
+  <div id="userBlock" class="panel hidden">
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <img id="avatar" class="avatar hidden" alt="">
+      <div><div style="font-size:20px;font-weight:800" id="uName"></div><div class="sub" id="uEmail"></div></div>
+      <div style="margin-left:auto" class="sub">Заказов: <b id="uOrders" style="color:var(--amber2)">0</b></div>
+    </div>
+    <hr>
+    <div class="row"><div class="fix"><button id="goBank">🏦 Банк</button></div><div class="fix"><button class="amber" id="adminToggle">Режим администратора</button></div><div class="fix"><button class="danger" id="logout">Выйти</button></div></div>
+  </div>
 </section>
 
-<!-- ТЗ №7: единственная точка входа — ES-модуль. Старые script.js/admin.js НЕ подключаются. -->
-<script type="module" src="./js/main.js"></script>
+<section id="sec-bank">
+  <div class="sec-head"><h2>Банк · <span class="grad">учебные счета</span></h2></div>
+  <div id="bankGuest" class="empty">Банковские операции доступны только после учебного входа.</div>
+  <div id="bankErr" class="err hidden"></div>
+  <div id="bankBody" class="hidden">
+    <div class="bank-cards">
+      <div class="bank-card debit"><h3>Debit Account</h3><div class="big" id="bDebit">0 ₽</div>
+        <div class="kv"><span>Владелец</span><b id="bOwner"></b></div>
+        <form id="topupForm" style="margin-top:12px"><div class="row"><div><input id="topupAmt" placeholder="сумма, ₽"></div><div class="fix"><button class="emerald">Пополнить</button></div></div><div id="topupErr" class="err hidden"></div></form>
+      </div>
+      <div class="bank-card credit"><h3>Credit Account</h3><div class="big" id="bAvail">0 ₽</div>
+        <div class="kv"><span>Кредитный лимит</span><b id="bLimit"></b></div>
+        <div class="kv"><span>Задолженность</span><b id="bDebt"></b></div>
+        <p class="hint">Разовая надбавка 10% при каждом использовании кредита входит в долг. Учебная имитация.</p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px"><h3>Переводы между счетами</h3>
+      <form id="c2dForm"><div class="row"><div><input id="c2dAmt" placeholder="сумма, ₽"></div><div class="fix"><button class="amber">Credit → Debit</button></div></div><div id="c2dErr" class="err hidden"></div></form>
+      <form id="d2cForm" style="margin-top:10px"><div class="row"><div><input id="d2cAmt" placeholder="сумма, ₽"></div><div class="fix"><button>Debit → Credit (погасить)</button></div></div><div id="d2cErr" class="err hidden"></div></form>
+    </div>
+    <div class="panel"><h3>История операций</h3><div class="sub" id="txSummary"></div><div id="txList" style="margin-top:10px"></div><div class="empty hidden" id="txEmpty">Операций пока нет</div></div>
+  </div>
+</section>
+
+<section id="sec-history">
+  <div class="sec-head"><h2>История <span class="grad">заказов</span></h2></div>
+  <div id="historyList"></div>
+  <div class="empty hidden" id="historyEmpty">У вас пока нет заказов</div>
+</section>
+
+<section id="sec-a-products">
+  <div class="sec-head"><h2>Админ · <span class="grad">Товары</span></h2><span class="sub" id="aCounts"></span></div>
+  <div id="aProdErr" class="err hidden"></div>
+  <div class="panel" style="overflow-x:auto"><table><thead><tr><th>ID</th><th>Название</th><th>Категория</th><th>Цена</th><th>Состояние</th><th>Действия</th></tr></thead><tbody id="aProdBody"></tbody></table></div>
+  <div class="guest-grid">
+    <div class="panel"><h3>Добавить товар</h3><form id="prodCreate"><div style="margin-bottom:8px"><label>Название</label><input id="pcName"></div><div style="margin-bottom:8px"><label>Категория</label><select id="pcCat"></select></div><div style="margin-bottom:12px"><label>Цена, ₽</label><input id="pcPrice"></div><button class="emerald">Добавить</button><div id="pcErr" class="err hidden"></div></form></div>
+    <div class="panel"><h3>Редактировать товар</h3><form id="prodEdit"><div class="row" style="margin-bottom:8px"><div><label>ID</label><input id="peId"></div><div class="fix"><button type="button" class="ghost" id="peLoad">Выбрать</button></div></div><div style="margin-bottom:8px"><label>Название</label><input id="peName"></div><div style="margin-bottom:8px"><label>Категория</label><select id="peCat"></select></div><div style="margin-bottom:12px"><label>Цена, ₽</label><input id="pePrice"></div><button>Сохранить</button><div id="peErr" class="err hidden"></div></form></div>
+  </div>
+</section>
+
+<section id="sec-a-categories">
+  <div class="sec-head"><h2>Админ · <span class="grad">Категории</span></h2></div>
+  <div id="aCatErr" class="err hidden"></div>
+  <div id="aCatList"></div>
+  <div class="guest-grid">
+    <div class="panel"><h3>Добавить категорию</h3><form id="catAdd"><div style="margin-bottom:12px"><input id="caName" placeholder="Название"></div><button class="emerald">Добавить</button><div id="caErr" class="err hidden"></div></form></div>
+    <div class="panel"><h3>Переименовать</h3><form id="catRename"><div style="margin-bottom:8px"><select id="crOld"></select></div><div style="margin-bottom:12px"><input id="crNew" placeholder="Новое название"></div><button>Переименовать</button><div id="crErr" class="err hidden"></div></form></div>
+  </div>
+</section>
+
+<section id="sec-a-orders">
+  <div class="sec-head"><h2>Админ · <span class="grad">Заказы</span></h2></div>
+  <div id="aOrdErr" class="err hidden"></div>
+  <div class="filters">
+    <label>Оплата <select id="aoPay" style="width:auto"><option value="all">Все</option><option value="paid">Оплаченные</option><option value="unpaid">Неоплаченные</option></select></label>
+    <label>Стадия <select id="aoStage" style="width:auto"><option value="all">Все</option><option>NEW</option><option>PROCESSING</option><option>SHIPPED</option><option>COMPLETED</option></select></label>
+  </div>
+  <div id="aOrdList"></div>
+  <div class="empty hidden" id="aOrdEmpty">Заказов не найдено</div>
+</section>
+
+<section id="sec-a-analytics">
+  <div class="sec-head"><h2>Админ · <span class="grad">Аналитика</span></h2><span class="sub">за всё время · только оплаченные</span></div>
+  <div id="anErr" class="err hidden"></div>
+  <div id="anBody">
+    <div class="stats">
+      <div class="stat"><div class="lbl">Активные товары</div><div class="val" id="sActive">0</div></div>
+      <div class="stat"><div class="lbl">Архивные товары</div><div class="val" id="sArch">0</div></div>
+      <div class="stat"><div class="lbl">Всего заказов</div><div class="val" id="sTotal">0</div></div>
+      <div class="stat"><div class="lbl">Оплаченные</div><div class="val" id="sPaid">0</div></div>
+      <div class="stat"><div class="lbl">Неоплаченные</div><div class="val" id="sUnpaid">0</div></div>
+      <div class="stat"><div class="lbl">Сумма продаж</div><div class="val" id="sRev">0 ₽</div></div>
+      <div class="stat"><div class="lbl">Средний чек</div><div class="val" id="sAvg">0 ₽</div></div>
+      <div class="stat"><div class="lbl">Продано единиц</div><div class="val" id="sUnits">0</div></div>
+    </div>
+    <h3>Популярные товары (топ-5)</h3>
+    <div id="anTop"></div>
+    <div class="empty hidden" id="anNoSales">Продаж пока нет</div>
+  </div>
+</section>
+
+</main>
+
+<script type="module">
+/* ===== Single-file build: все модули инлайн, внешних файлов нет → 404 невозможен ===== */
+const K={profile:'os_profile',cart:'os_cart',orders:'os_orders',bank:'os_bank',catalog:'os_catalog',orderAdmin:'os_order_admin'};
+const START=[{id:1,name:'Ноутбук',category:'Электроника',price:85000},{id:2,name:'Футболка',category:'Одежда',price:1500},{id:3,name:'Чайник',category:'Дом',price:2800},{id:4,name:'Телефон',category:'Электроника',price:35000},{id:5,name:'Куртка',category:'Одежда',price:6200},{id:6,name:'Настольная лампа',category:'Дом',price:3900},{id:7,name:'Наушники',category:'Электроника',price:4500},{id:8,name:'Джинсы',category:'Одежда',price:3200},{id:9,name:'Кружка',category:'Дом',price:650}];
+const CATS=['Электроника','Одежда','Дом'];
+const TX={TOP_UP:'TOP_UP',C2D:'CREDIT_TO_DEBIT',D2C:'DEBIT_TO_CREDIT',PD:'PAYMENT_DEBIT',PC:'PAYMENT_CREDIT'};
+const TXL={TOP_UP:'Пополнение',CREDIT_TO_DEBIT:'Credit → Debit',DEBIT_TO_CREDIT:'Debit → Credit (погашение)',PAYMENT_DEBIT:'Оплата заказа (Debit)',PAYMENT_CREDIT:'Оплата заказа (Credit)'};
+const FLOW={NEW:'PROCESSING',PROCESSING:'SHIPPED',SHIPPED:'COMPLETED',COMPLETED:null};
+const STAGES=['NEW','PROCESSING','SHIPPED','COMPLETED'];
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+const fmt2=n=>{const r=Math.round(n*100)/100;return Number.isInteger(r)?fmt(r):r.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2});};
+
+/* ---- storage ---- */
+const Storage={
+  read(k){let raw;try{raw=localStorage.getItem(k);}catch(e){return{status:'error',error:e.message};}if(raw===null)return{status:'missing'};try{return{status:'ok',value:JSON.parse(raw)};}catch(e){return{status:'error',error:'JSON повреждён'};}},
+  write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return{ok:true};}catch(e){return{ok:false,error:e.message};}}
+};
+/* ---- validators ---- */
+const V={
+  amount(raw){const t=String(raw).trim();if(t==='')return{ok:false,error:'Введите сумму.'};const v=Number(t);if(Number.isNaN(v))return{ok:false,error:'Сумма должна быть числом.'};if(!Number.isSafeInteger(v))return{ok:false,error:'Только целые числа в безопасном диапазоне (без дробей и Infinity).'};if(v<=0)return{ok:false,error:'Сумма должна быть положительной.'};return{ok:true,value:v};},
+  id(raw){const v=Number(String(raw).trim());if(!Number.isSafeInteger(v)||v<=0)return{ok:false,error:'ID должен быть положительным целым числом.'};return{ok:true,value:v};},
+  name(raw,min=2){const n=String(raw).trim();if(n.length<min)return{ok:false,error:`Минимум ${min} символа.`};return{ok:true,value:n};},
+  email(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);}
+};
+/* ---- store ---- */
+const S={
+  data:{profile:null,catalog:null,cart:[],orders:[],bank:null,orderAdmin:[]},
+  err:{catalog:null,orders:null,bank:null,orderAdmin:null},
+  ses:{logged:false,admin:false,cat:'all',search:'',min:null,max:null,sort:null,selected:null},
+  catErr(s){if(!s||typeof s!=='object'||Array.isArray(s))return'не объект';if(!Array.isArray(s.products))return'products';if(!Array.isArray(s.categories))return'categories';if(!Number.isSafeInteger(s.nextProductId)||s.nextProductId<=0)return'nextProductId';const cs=new Set();for(const c of s.categories){if(typeof c!=='string'||c.trim().length<2)return'категория';const k=c.trim().toLowerCase();if(cs.has(k))return'дубликат категории';cs.add(k);}const ids=new Set();for(const p of s.products){if(!p||typeof p!=='object')return'товар';if(!Number.isSafeInteger(p.id)||p.id<=0||ids.has(p.id))return'ID товара';ids.add(p.id);if(typeof p.name!=='string'||p.name.trim().length<2)return'название';if(!s.categories.includes(p.category))return'категория товара';if(!Number.isSafeInteger(p.price)||p.price<=0)return'цена';if(typeof p.isArchived!=='boolean')return'isArchived';if(p.id>=s.nextProductId)return'nextProductId мал';}return null;},
+  bankErr(s){if(!s||typeof s!=='object')return'не объект';if(typeof s.userEmail!=='string'||!s.userEmail)return'владелец';for(const f of['debitBalance','creditLimit','creditDebt'])if(!Number.isSafeInteger(s[f])||s[f]<0)return f;if(s.creditLimit<=0)return'лимит';if(s.creditDebt>s.creditLimit)return'долг>лимит';if(!Array.isArray(s.transactions))return'transactions';const seen=new Set(),paid=new Set();for(const t of s.transactions){if(!t||typeof t!=='object')return'операция';if(!Number.isSafeInteger(t.id)||seen.has(t.id))return'id операции';seen.add(t.id);if(!Object.values(TX).includes(t.type))return'тип';if(!Number.isSafeInteger(t.amount)||t.amount<=0)return'сумма';if(!Number.isSafeInteger(t.interest)||t.interest<0)return'проценты';if(t.orderId!==null&&!Number.isSafeInteger(t.orderId))return'orderId';if(!Number.isSafeInteger(t.debitAfter)||!Number.isSafeInteger(t.debtAfter))return'снимок';if(t.type===TX.PD||t.type===TX.PC){if(t.orderId===null||paid.has(t.orderId))return'повторная оплата';paid.add(t.orderId);}}return null;},
+  oaErr(a){if(!Array.isArray(a))return'не массив';const seen=new Set();for(const r of a){if(!r||typeof r!=='object')return'запись';if(!Number.isSafeInteger(r.orderId)||seen.has(r.orderId))return'orderId';seen.add(r.orderId);if(!STAGES.includes(r.fulfillmentStatus))return'стадия';}return null;},
+  load(){
+    const pr=Storage.read(K.profile);this.data.profile=pr.status==='ok'?pr.value:null;
+    const cr=Storage.read(K.cart);this.data.cart=(cr.status==='ok'&&Array.isArray(cr.value))?cr.value:[];
+    const or=Storage.read(K.orders);this.err.orders=null;this.data.orders=[];
+    if(or.status==='ok'){if(Array.isArray(or.value))this.data.orders=or.value;else this.err.orders='os_orders повреждён.';}else if(or.status==='error')this.err.orders='os_orders: '+or.error;
+    const ct=Storage.read(K.catalog);this.err.catalog=null;this.data.catalog=null;
+    if(ct.status==='ok'){const e=this.catErr(ct.value);if(e)this.err.catalog='os_catalog повреждён ('+e+').';else this.data.catalog=ct.value;}else if(ct.status==='error')this.err.catalog='os_catalog: '+ct.error;
+    const bk=Storage.read(K.bank);this.err.bank=null;this.data.bank=null;
+    if(bk.status==='ok'){const e=this.bankErr(bk.value);if(e)this.err.bank='os_bank повреждён ('+e+').';else this.data.bank=bk.value;}else if(bk.status==='error')this.err.bank='os_bank: '+bk.error;
+    const oa=Storage.read(K.orderAdmin);this.err.orderAdmin=null;this.data.orderAdmin=[];
+    if(oa.status==='ok'){const e=this.oaErr(oa.value);if(e)this.err.orderAdmin='os_order_admin повреждён.';else this.data.orderAdmin=oa.value;}else if(oa.status==='error')this.err.orderAdmin='os_order_admin: '+oa.error;
+    this.ses.logged=false;this.ses.admin=false;
+  },
+  ensureCatalog(){if(this.data.catalog||this.err.catalog)return;const init={products:START.map(p=>({...p,isArchived:false})),categories:CATS.slice(),nextProductId:10};const e=this.catErr(init);if(e){this.err.catalog='Стартовый каталог: '+e;return;}const w=Storage.write(K.catalog,init);if(w.ok)this.data.catalog=init;else this.err.catalog='Не удалось сохранить каталог.';},
+  commitCatalog(n){const e=this.catErr(n);if(e)return{ok:false,error:'Отклонено: '+e};const w=Storage.write(K.catalog,n);if(!w.ok)return{ok:false,error:w.error};this.data.catalog=n;return{ok:true};},
+  commitBank(n){const e=this.bankErr(n);if(e)return{ok:false,error:'Отклонено: '+e};const w=Storage.write(K.bank,n);if(!w.ok)return{ok:false,error:w.error};this.data.bank=n;return{ok:true};},
+  commitOA(n){const e=this.oaErr(n);if(e)return{ok:false,error:'Отклонено: '+e};const w=Storage.write(K.orderAdmin,n);if(!w.ok)return{ok:false,error:w.error};this.data.orderAdmin=n;return{ok:true};},
+  setCart(n){const w=Storage.write(K.cart,n);if(!w.ok)return{ok:false,error:w.error};this.data.cart=n;return{ok:true};},
+  setOrders(n){const w=Storage.write(K.orders,n);if(!w.ok)return{ok:false,error:w.error};this.data.orders=n;return{ok:true};},
+  setProfile(n){const w=Storage.write(K.profile,n);if(!w.ok)return{ok:false,error:w.error};this.data.profile=n;return{ok:true};},
+  loginAccess(){return this.ses.logged&&this.data.profile?{ok:true}:{ok:false,error:'Требуется учебный вход.'};},
+  adminAccess(){if(!this.ses.logged||!this.data.profile)return{ok:false,error:'Админ-панель доступна после входа.'};if(!this.ses.admin)return{ok:false,error:'Включите режим администратора.'};return{ok:true};}
+};
+/* ---- catalog ---- */
+const Catalog={
+  any(id){return S.data.catalog?S.data.catalog.products.find(p=>p.id===id):undefined;},
+  active(){return S.data.catalog?S.data.catalog.products.filter(p=>!p.isArchived):[];},
+  cats(){return S.data.catalog?S.data.catalog.categories:[];},
+  counts(){const c=S.data.catalog;if(!c)return{active:0,archived:0,next:null};const a=c.products.filter(p=>!p.isArchived).length;return{active:a,archived:c.products.length-a,next:c.nextProductId};},
+  filtered(){let r=this.active();const s=S.ses;if(s.cat!=='all')r=r.filter(p=>p.category===s.cat);if(s.search.trim()){const q=s.search.trim().toLowerCase();r=r.filter(p=>p.name.toLowerCase().includes(q));}if(s.min!==null)r=r.filter(p=>p.price>=s.min);if(s.max!==null)r=r.filter(p=>p.price<=s.max);if(s.sort==='asc')r=r.slice().sort((a,b)=>a.price-b.price);else if(s.sort==='desc')r=r.slice().sort((a,b)=>b.price-a.price);return r;},
+  next(mut){const c=S.data.catalog;const n={products:c.products.map(p=>({...p})),categories:c.categories.slice(),nextProductId:c.nextProductId};const e=mut(n);return e?{ok:false,error:e}:{ok:true,state:n};},
+  ready(){const a=S.adminAccess();if(!a.ok)return a;if(!S.data.catalog||S.err.catalog)return{ok:false,error:S.err.catalog||'Каталог не загружен.'};return{ok:true};},
+  fields(name,cat,price){const n=V.name(name);if(!n.ok)return{ok:false,error:'Название: '+n.error};if(!this.cats().includes(cat))return{ok:false,error:'Выберите существующую категорию.'};const p=V.amount(price);if(!p.ok)return{ok:false,error:'Цена: '+p.error};return{ok:true,name:n.value,cat,price:p.value};},
+  create(name,cat,price){const r=this.ready();if(!r.ok)return r;const v=this.fields(name,cat,price);if(!v.ok)return v;const id=S.data.catalog.nextProductId;const b=this.next(n=>{n.products.push({id:n.nextProductId,name:v.name,category:v.cat,price:v.price,isArchived:false});n.nextProductId++;return null;});if(!b.ok)return b;const c=S.commitCatalog(b.state);if(!c.ok)return c;return{ok:true,id,name:v.name,price:v.price};},
+  edit(id,name,cat,price){const r=this.ready();if(!r.ok)return r;const v=this.fields(name,cat,price);if(!v.ok)return v;const b=this.next(n=>{const p=n.products.find(p=>p.id===id);if(!p)return`Товар ID ${id} не найден.`;p.name=v.name;p.category=v.cat;p.price=v.price;return null;});if(!b.ok)return b;const c=S.commitCatalog(b.state);if(!c.ok)return c;return{ok:true,id,price:v.price,inCart:S.data.cart.some(i=>i.productId===id)};},
+  archive(id,arch){const r=this.ready();if(!r.ok)return r;const b=this.next(n=>{const p=n.products.find(p=>p.id===id);if(!p)return`Товар ID ${id} не найден.`;p.isArchived=arch;return null;});if(!b.ok)return b;const c=S.commitCatalog(b.state);if(!c.ok)return c;return{ok:true,id,arch,inCart:S.data.cart.some(i=>i.productId===id)};},
+  remove(id){const r=this.ready();if(!r.ok)return r;const p=this.any(id);if(!p)return{ok:false,error:`Товар ID ${id} не найден.`};const inCart=S.data.cart.some(i=>i.productId===id);const inOrd=S.data.orders.some(o=>o.items.some(i=>i.productId===id));if(inCart||inOrd)return{ok:false,error:`Товар ID ${id} упоминается в ${inCart&&inOrd?'корзине и заказах':inOrd?'заказах':'корзине'}. Удаление запрещено — используйте архив.`};const b=this.next(n=>{n.products=n.products.filter(p=>p.id!==id);return null;});if(!b.ok)return b;const c=S.commitCatalog(b.state);if(!c.ok)return c;return{ok:true,id};},
+  dup(name,ex){return this.cats().some(c=>c!==ex&&c.toLowerCase()===name.toLowerCase());},
+  addCat(raw){const r=this.ready();if(!r.ok)return r;const v=V.name(raw);if(!v.ok)return{ok:false,error:'Название: '+v.error};if(this.dup(v.value))return{ok:false,error:'Категория уже существует (без учёта регистра).'};const b=this.next(n=>{n.categories.push(v.value);return null;});if(!b.ok)return b;const c=S.commitCatalog(b.state);if(!c.ok)return c;return{ok:true,name:v.value,count:this.cats().length};},
+  renameCat(old,raw){const r=this.ready();if(!r.ok)return r;const v=V.name(raw);if(!v.ok)return{ok:false,error:'Название: '+v.error};if(!this.cats().includes(old))return{ok:false,error:'Исходная категория не найдена.'};if(this.dup(v.value,old))return{ok:false,error:'Категория уже существует.'};const b=this.next(n=>{n.categories=n.categories.map(c=>c===old?v.value:c);n.products.forEach(p=>{if(p.category===old)p.category=v.value;});return null;});if(!b.ok)return b;const c=S.commitCatalog(b.state);if(!c.ok)return c;return{ok:true,old,name:v.value};},
+  delCat(name){const r=this.ready();if(!r.ok)return r;if(S.data.catalog.products.some(p=>p.category===name))return{ok:false,error:`Категория «${name}» содержит товары. Удаление запрещено.`};const b=this.next(n=>{n.categories=n.categories.filter(c=>c!==name);return null;});if(!b.ok)return b;const c=S.commitCatalog(b.state);if(!c.ok)return c;return{ok:true,name,count:this.cats().length};},
+  catCount(name){return S.data.catalog?S.data.catalog.products.filter(p=>p.category===name).length:0;}
+};
+/* ---- cart ---- */
+const Cart={
+  totals(){let pos=0,u=0,t=0;S.data.cart.forEach(i=>{const p=Catalog.any(i.productId);if(!p)return;pos++;u+=i.quantity;t+=p.price*i.quantity;});return{pos,u,t};},
+  unavailable(){return S.data.cart.filter(i=>{const p=Catalog.any(i.productId);return!p||p.isArchived;});},
+  add(id){const p=Catalog.any(id);if(!p)return{ok:false,error:'Товар не найден.'};if(p.isArchived)return{ok:false,error:'Товар в архиве и недоступен для покупки.'};const c=S.data.cart.map(i=>({...i}));const e=c.find(i=>i.productId===id);if(e)e.quantity++;else c.push({productId:id,quantity:1});return S.setCart(c);},
+  qty(id,d){const c=S.data.cart.map(i=>({...i}));const it=c.find(i=>i.productId===id);if(!it)return{ok:false,error:'Позиции нет в корзине.'};const p=Catalog.any(id);if(d>0&&(!p||p.isArchived))return{ok:false,error:'Товар недоступен (архив).'};it.quantity+=d;if(it.quantity<=0)return S.setCart(c.filter(i=>i.productId!==id));return S.setCart(c);},
+  remove(id){return S.setCart(S.data.cart.filter(i=>i.productId!==id));},
+  clear(){return S.setCart([]);}
+};
+/* ---- account ---- */
+const Account={
+  register(name,email){const n=V.name(name);if(!n.ok)return{ok:false,error:'Имя: минимум 2 символа.'};const e=String(email).trim().toLowerCase();if(!V.email(e))return{ok:false,error:'Введите корректный email.'};if(S.data.profile)return{ok:false,error:'Профиль уже создан. Войдите.'};const s=S.setProfile({name:n.value,email:e});if(!s.ok)return s;S.ses.logged=true;return{ok:true,name:n.value};},
+  login(email){const e=String(email).trim().toLowerCase();if(!e)return{ok:false,error:'Введите email.'};if(!S.data.profile)return{ok:false,error:'Профиль не найден. Зарегистрируйтесь.'};if(e!==S.data.profile.email)return{ok:false,error:'Профиль не найден.'};S.ses.logged=true;return{ok:true,name:S.data.profile.name};},
+  logout(){S.ses.logged=false;S.ses.admin=false;return{ok:true};},
+  toggleAdmin(){if(!S.ses.logged||!S.data.profile)return{ok:false,error:'Админ-режим доступен после входа.'};S.ses.admin=!S.ses.admin;return{ok:true,admin:S.ses.admin};}
+};
+/* ---- orders ---- */
+const Orders={
+  user(email){return S.data.orders.filter(o=>o.userEmail===email).sort((a,b)=>b.id-a.id);},
+  find(id){return S.data.orders.find(o=>o.id===id);},
+  create({name,addr,pm,items}){const a=S.loginAccess();if(!a.ok)return{ok:false,error:'Вы не вошли в систему.'};if(!items.length)return{ok:false,error:'Корзина пуста.'};const n=V.name(name);if(!n.ok)return{ok:false,error:'Имя получателя: минимум 2 символа.'};if(String(addr).trim().length<5)return{ok:false,error:'Адрес: минимум 5 символов.'};if(!['Debit','Credit'].includes(pm))return{ok:false,error:'Выберите способ оплаты.'};let total=0;const snap=[];for(const it of items){const p=Catalog.any(it.productId);if(!p)return{ok:false,error:`Товар ID ${it.productId} не найден.`};if(p.isArchived)return{ok:false,error:`Товар «${p.name}» (ID ${p.id}) в архиве. Удалите позицию или восстановите товар.`};if(!Number.isInteger(it.quantity)||it.quantity<=0)return{ok:false,error:'Количество должно быть положительным целым.'};total+=p.price*it.quantity;snap.push({productId:p.id,name:p.name,price:p.price,quantity:it.quantity});}const orders=S.data.orders.slice();const id=orders.reduce((m,o)=>Math.max(m,o.id),0)+1;const order={id,createdAt:new Date().toISOString(),userEmail:S.data.profile.email,items:snap,total,paymentMethod:pm,status:'DEMO_CREATED'};orders.push(order);const s=S.setOrders(orders);if(!s.ok)return s;const c=S.setCart([]);if(!c.ok)return c;return{ok:true,order};}
+};
+/* ---- bank ---- */
+const Bank={
+  avail(){const b=S.data.bank;return b?b.creditLimit-b.creditDebt:0;},
+  interest(a){return Math.round(a*0.10);},
+  paid(o){const b=S.data.bank;return !!b&&b.userEmail===o.userEmail&&b.transactions.some(t=>(t.type===TX.PD||t.type===TX.PC)&&t.orderId===o.id);},
+  status(o){return this.paid(o)?'DEMO_PAID':'DEMO_CREATED';},
+  paidIds(){const b=S.data.bank;const s=new Set();if(b)b.transactions.forEach(t=>{if(t.type===TX.PD||t.type===TX.PC)s.add(t.orderId);});return s;},
+  access(){const l=S.loginAccess();if(!l.ok)return{ok:false,error:'Банк доступен после учебного входа.'};if(S.err.bank)return{ok:false,error:S.err.bank};const b=S.data.bank;if(!b)return{ok:false,error:'Счета не инициализированы. Выйдите и войдите снова.'};if(b.userEmail!==S.data.profile.email)return{ok:false,error:'Счета принадлежат другому профилю.'};return{ok:true};},
+  ensure(){if(!S.ses.logged||!S.data.profile)return{ok:true,created:false};if(S.err.bank)return{ok:false,error:S.err.bank};if(!S.data.bank){const init={userEmail:S.data.profile.email,debitBalance:10000,creditLimit:30000,creditDebt:0,transactions:[]};const c=S.commitBank(init);if(!c.ok)return c;return{ok:true,created:true};}return{ok:true,created:false};},
+  build(type,amount,orderId=null){const b=S.data.bank;let nd=b.debitBalance,ndebt=b.creditDebt,intr=0;const lim=b.creditLimit;
+    if(type===TX.TOP_UP)nd=b.debitBalance+amount;
+    else if(type===TX.C2D||type===TX.PC){intr=this.interest(amount);const g=amount+intr;if(g>lim-b.creditDebt)return{ok:false,error:`Недостаточно кредита: нужно ${fmt(g)} ₽ (проценты ${fmt(intr)} ₽), доступно ${fmt(lim-b.creditDebt)} ₽.`};ndebt=b.creditDebt+g;if(type===TX.C2D)nd=b.debitBalance+amount;}
+    else if(type===TX.D2C){if(b.creditDebt===0)return{ok:false,error:'Задолженности нет — погашение недоступно.'};if(amount>b.debitBalance)return{ok:false,error:'Недостаточно средств на Debit.'};if(amount>b.creditDebt)return{ok:false,error:`Сумма превышает задолженность (${fmt(b.creditDebt)} ₽).`};nd=b.debitBalance-amount;ndebt=b.creditDebt-amount;}
+    else if(type===TX.PD){if(amount>b.debitBalance)return{ok:false,error:`Недостаточно средств: нужно ${fmt(amount)} ₽, доступно ${fmt(b.debitBalance)} ₽.`};nd=b.debitBalance-amount;}
+    if(!Number.isSafeInteger(nd)||nd<0)return{ok:false,error:'Итоговый Debit вне границ.'};if(!Number.isSafeInteger(ndebt)||ndebt<0||ndebt>lim)return{ok:false,error:'Задолженность вне границ (0…30 000).'};
+    const tx={id:b.transactions.reduce((m,t)=>Math.max(m,t.id),0)+1,createdAt:new Date().toISOString(),type,amount,interest:intr,orderId,debitAfter:nd,debtAfter:ndebt};
+    return{ok:true,state:{userEmail:b.userEmail,debitBalance:nd,creditLimit:lim,creditDebt:ndebt,transactions:b.transactions.concat(tx)},tx};},
+  manual(type,raw){const a=this.access();if(!a.ok)return a;const p=V.amount(raw);if(!p.ok)return p;const b=this.build(type,p.value,null);if(!b.ok)return b;const c=S.commitBank(b.state);if(!c.ok)return c;return{ok:true,amount:p.value,tx:b.tx};},
+  pay(id){const a=this.access();if(!a.ok)return a;const o=Orders.find(id);if(!o)return{ok:false,error:'Заказ не найден.'};if(o.userEmail!==S.data.profile.email)return{ok:false,error:'Заказ другого профиля.'};if(this.paid(o))return{ok:false,error:'Заказ уже оплачен. Повторная оплата запрещена.'};if(!['Debit','Credit'].includes(o.paymentMethod))return{ok:false,error:'Недопустимый способ оплаты.'};const amt=o.total;if(!Number.isSafeInteger(amt)||amt<=0)return{ok:false,error:'Некорректная сумма заказа.'};const type=o.paymentMethod==='Debit'?TX.PD:TX.PC;const b=this.build(type,amt,o.id);if(!b.ok)return b;const c=S.commitBank(b.state);if(!c.ok)return c;return{ok:true,order:o,amount:amt};}
+};
+/* ---- admin ---- */
+const Admin={
+  stage(id){const r=S.data.orderAdmin.find(r=>r.orderId===id);return r?r.fulfillmentStatus:'NEW';},
+  orders(pf,sf){let l=S.data.orders.slice().sort((a,b)=>b.id-a.id);if(pf==='paid')l=l.filter(o=>Bank.paid(o));if(pf==='unpaid')l=l.filter(o=>!Bank.paid(o));if(sf!=='all')l=l.filter(o=>this.stage(o.id)===sf);return l;},
+  apply(id,target){const a=S.adminAccess();if(!a.ok)return a;if(S.err.orderAdmin)return{ok:false,error:S.err.orderAdmin};if(S.err.orders)return{ok:false,error:S.err.orders};const o=Orders.find(id);if(!o)return{ok:false,error:'Заказ не найден.'};if(!STAGES.includes(target))return{ok:false,error:'Неизвестная стадия.'};const cur=this.stage(id);if(target===cur)return{ok:false,error:`Заказ уже в стадии ${cur}.`};const nx=FLOW[cur];if(nx===null)return{ok:false,error:'Заказ завершён. Переходы запрещены.'};if(target!==nx)return{ok:false,error:`Переход ${cur}→${target} запрещён. Разрешён только ${cur}→${nx}.`};if(target==='PROCESSING'&&!Bank.paid(o))return{ok:false,error:'Заказ не оплачен. PROCESSING только после оплаты.'};const n=S.data.orderAdmin.map(r=>({...r}));const r=n.find(r=>r.orderId===id);if(r)r.fulfillmentStatus=target;else n.push({orderId:id,fulfillmentStatus:target});const c=S.commitOA(n);if(!c.ok)return c;return{ok:true,id,from:cur,to:target};}
+};
+/* ---- analytics ---- */
+const Analytics={
+  compute(){if(S.err.catalog)return{ok:false,error:S.err.catalog};if(S.err.orders)return{ok:false,error:S.err.orders};if(S.err.bank)return{ok:false,error:S.err.bank};if(!S.data.catalog)return{ok:false,error:'Каталог не загружен.'};const paid=Bank.paidIds();let pc=0,rev=0,u=0;const sold=new Map(),nm=new Map();S.data.orders.forEach(o=>{if(!paid.has(o.id))return;pc++;rev+=o.total;o.items.forEach(i=>{u+=i.quantity;sold.set(i.productId,(sold.get(i.productId)||0)+i.quantity);if(!nm.has(i.productId))nm.set(i.productId,i.name);});});const top=[...sold.entries()].map(([id,q])=>({id,q,name:nm.get(id)})).sort((a,b)=>b.q-a.q||a.id-b.id).slice(0,5);const c=Catalog.counts();return{ok:true,active:c.active,archived:c.archived,total:S.data.orders.length,paid:pc,unpaid:S.data.orders.length-pc,rev,avg:pc?rev/pc:0,u,top};}
+};
+/* ---- UI ---- */
+const UI={
+  toast(msg,type='ok'){const t=document.createElement('div');t.className='toast '+(type==='err'?'err':type==='info'?'info':'');t.textContent=msg;$('toast').appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(30px)';t.style.transition='.3s';setTimeout(()=>t.remove(),300);},3200);},
+  err(id,msg){const e=$(id);if(!e)return;e.textContent=msg;e.classList.remove('hidden');},
+  hide(id){const e=$(id);if(e)e.classList.add('hidden');},
+  go(sec){document.querySelectorAll('main section').forEach(s=>s.classList.remove('on'));$('sec-'+sec).classList.add('on');document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.sec===sec));window.scrollTo({top:0,behavior:'smooth'});}
+};
+/* ---- render ---- */
+function renderNav(){const p=S.data.profile;$('mUser').textContent=(S.ses.logged&&p)?p.name:'Гость';$('mCart').textContent=Cart.totals().u;$('cartBadge').textContent=Cart.totals().u;$('mMode').textContent=S.ses.admin?'администратор':'покупатель';document.querySelectorAll('.nav-btn.admin').forEach(b=>b.classList.toggle('hidden',!S.ses.admin));$('adminToggle').textContent=S.ses.admin?'Выключить админ-режим':'Режим администратора';}
+function renderCatalog(){const cats=Catalog.cats();if(S.ses.cat!=='all'&&!cats.includes(S.ses.cat))S.ses.cat='all';const wrap=$('catBtns');wrap.innerHTML='';[{k:'all',l:'Все товары'},...cats.map(c=>({k:c,l:c}))].forEach(c=>{const b=document.createElement('button');b.className='cat-btn'+(S.ses.cat===c.k?' active':'');b.textContent=c.l;b.dataset.cat=c.k;wrap.appendChild(b);});const grid=$('catalogGrid');grid.innerHTML='';if(S.err.catalog||!S.data.catalog){$('foundCount').textContent='Найдено: 0';$('catalogEmpty').classList.add('hidden');grid.innerHTML='<div class="err">'+(S.err.catalog||'Каталог не загружен.')+'</div>';return;}const list=Catalog.filtered();$('foundCount').textContent='Найдено: '+list.length;$('catalogEmpty').classList.toggle('hidden',list.length!==0);list.forEach(p=>{const d=document.createElement('div');d.className='prod';d.innerHTML=`<div class="pid">ID ${p.id}</div><div class="pname">${p.name}</div><span class="pcat">${p.category}</span><div class="pprice">${fmt(p.price)} ₽</div><div class="pact"><button class="ghost sm" data-detail="${p.id}">Подробнее</button><button class="amber sm" data-add="${p.id}">В корзину</button></div>`;grid.appendChild(d);});}
+function renderCart(){const list=$('cartList');list.innerHTML='';const items=S.data.cart;$('cartEmpty').classList.toggle('hidden',items.length!==0);items.forEach(it=>{const p=Catalog.any(it.productId);const d=document.createElement('div');d.className='cart-item';if(!p){d.innerHTML=`<div><span class="ci-name">ID ${it.productId}</span> <span class="unavail">удалён из каталога</span></div><button class="danger sm" data-rm="${it.productId}">Удалить</button>`;}else{const mark=p.isArchived?' <span class="unavail">(архив — недоступен)</span>':'';d.innerHTML=`<div><div class="ci-name">${p.name}${mark}</div><div class="ci-sub">${fmt(p.price)} ₽ × ${it.quantity} = <b>${fmt(p.price*it.quantity)} ₽</b></div></div><div class="qty"><button data-minus="${p.id}">−</button><b>${it.quantity}</b><button data-plus="${p.id}" ${p.isArchived?'disabled':''}>+</button><button class="danger sm" data-rm="${p.id}">Удалить</button></div>`;}list.appendChild(d);});const t=Cart.totals();$('cPos').textContent=t.pos;$('cUnits').textContent=t.u;$('cTotal').textContent=fmt(t.t)+' ₽';}
+function renderAccount(){const p=S.data.profile;const logged=S.ses.logged&&p;$('guestBlock').classList.toggle('hidden',!!logged);$('userBlock').classList.toggle('hidden',!logged);if(logged){$('uName').textContent=p.name;$('uEmail').textContent=p.email;$('uOrders').textContent=Orders.user(p.email).length;const av=$('avatar');if(p.picture){av.src=p.picture;av.classList.remove('hidden');}else av.classList.add('hidden');}}
+function renderBank(){UI.hide('bankErr');const logged=S.ses.logged&&S.data.profile;$('bankGuest').classList.toggle('hidden',!!logged);$('bankBody').classList.add('hidden');if(!logged)return;const b=S.data.bank;let err=null;if(S.err.bank)err=S.err.bank;else if(!b)err='Счета не инициализированы. Выйдите и войдите снова.';else if(b.userEmail!==S.data.profile.email)err='Счета принадлежат другому профилю.';if(err){UI.err('bankErr',err);return;}$('bankBody').classList.remove('hidden');$('bDebit').textContent=fmt(b.debitBalance)+' ₽';$('bOwner').textContent=b.userEmail;$('bAvail').textContent=fmt(Bank.avail())+' ₽';$('bLimit').textContent=fmt(b.creditLimit)+' ₽';$('bDebt').textContent=fmt(b.creditDebt)+' ₽';const txs=b.transactions.slice().sort((a,b)=>b.id-a.id);$('txEmpty').classList.toggle('hidden',txs.length!==0);$('txSummary').textContent=txs.length?`Всего операций: ${txs.length} · проценты всего: ${fmt(txs.reduce((s,t)=>s+t.interest,0))} ₽`:'';const tl=$('txList');tl.innerHTML='';txs.forEach(t=>{const d=document.createElement('div');d.className='tx '+(t.type===TX.PD||t.type===TX.PC?'pay':t.type===TX.C2D?'credit':'');const op=t.orderId!==null?` · заказ №${t.orderId}`:'';d.innerHTML=`<span class="t-type">№${t.id} ${t.type}</span> — ${TXL[t.type]}<br>Сумма: <b>${fmt(t.amount)} ₽</b> · проценты: ${fmt(t.interest)} ₽${op}<div class="t-meta">${new Date(t.createdAt).toLocaleString('ru-RU')} · Debit после: ${fmt(t.debitAfter)} ₽ · долг после: ${fmt(t.debtAfter)} ₽</div>`;tl.appendChild(d);});}
+function renderHistory(){const list=$('historyList');list.innerHTML='';const logged=S.ses.logged&&S.data.profile;if(!logged){$('historyEmpty').classList.remove('hidden');$('historyEmpty').textContent='Войдите, чтобы просмотреть историю.';return;}const os=Orders.user(S.data.profile.email);$('historyEmpty').classList.toggle('hidden',os.length!==0);if(!os.length){$('historyEmpty').textContent='У вас пока нет заказов';return;}os.forEach(o=>{const paid=Bank.paid(o);const d=document.createElement('div');d.className='order-card';d.innerHTML=`<div class="order-head"><span class="oid">Заказ №${o.id}</span><span class="sub">${new Date(o.createdAt).toLocaleString('ru-RU')}</span><span class="tag ${paid?'paid':'unpaid'}">${Bank.status(o)}</span><span class="tag pay">${o.paymentMethod}</span></div><ul class="order-items">${o.items.map(i=>`<li>${i.name} × ${i.quantity} = ${fmt(i.price*i.quantity)} ₽</li>`).join('')}</ul><div class="order-total">Итого: ${fmt(o.total)} ₽</div>${paid?'':`<button class="emerald sm" data-pay="${o.id}" style="margin-top:10px">Оплатить (${o.paymentMethod})</button>`}<div id="payerr-${o.id}" class="err hidden"></div>`;list.appendChild(d);});}
+function fillSel(id,cats){const s=$(id);const prev=s.value;s.innerHTML='';cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;s.appendChild(o);});if(prev&&cats.includes(prev))s.value=prev;}
+function renderAdminProducts(){UI.hide('aProdErr');const tb=$('aProdBody');tb.innerHTML='';if(S.err.catalog||!S.data.catalog){UI.err('aProdErr',S.err.catalog||'Каталог не загружен.');$('aCounts').textContent='';return;}const c=Catalog.counts();$('aCounts').textContent=`Активных: ${c.active} · архивных: ${c.archived} · следующий ID: ${c.next}`;S.data.catalog.products.forEach(p=>{const tr=document.createElement('tr');if(p.isArchived)tr.className='arch';tr.innerHTML=`<td>${p.id}</td><td>${p.name}</td><td>${p.category}</td><td>${fmt(p.price)} ₽</td><td>${p.isArchived?'АРХИВ':'активен'}</td><td><button class="ghost sm" data-edit="${p.id}">Изменить</button> <button class="amber sm" data-arch="${p.id}" data-to="${p.isArchived?0:1}">${p.isArchived?'Вернуть':'Архив'}</button> <button class="danger sm" data-del="${p.id}">Удалить</button></td>`;tb.appendChild(tr);});const cats=Catalog.cats();fillSel('pcCat',cats);fillSel('peCat',cats);fillSel('crOld',cats);}
+function renderAdminCategories(){UI.hide('aCatErr');const l=$('aCatList');l.innerHTML='';if(S.err.catalog||!S.data.catalog){UI.err('aCatErr',S.err.catalog||'Каталог не загружен.');return;}Catalog.cats().forEach(c=>{const d=document.createElement('div');d.className='cat-row';d.innerHTML=`<span><b>${c}</b> — товаров: ${Catalog.catCount(c)}</span><button class="danger sm" data-delcat="${c}">Удалить</button>`;l.appendChild(d);});fillSel('crOld',Catalog.cats());}
+function renderAdminOrders(){UI.hide('aOrdErr');const l=$('aOrdList');l.innerHTML='';if(S.err.orders){UI.err('aOrdErr',S.err.orders);$('aOrdEmpty').classList.add('hidden');return;}if(S.err.bank)UI.err('aOrdErr',S.err.bank+' Статусы оплаты могут быть неточны.');const os=Admin.orders($('aoPay').value,$('aoStage').value);$('aOrdEmpty').classList.toggle('hidden',os.length!==0);os.forEach(o=>{const paid=Bank.paid(o);const st=Admin.stage(o.id);const d=document.createElement('div');d.className='order-card';const opts=STAGES.map(s=>`<option value="${s}"${s===st?' selected':''}>${s}</option>`).join('');const ctrl=S.err.orderAdmin?'':`<div class="row" style="margin-top:10px"><div><select id="st-${o.id}">${opts}</select></div><div class="fix"><button class="sm" data-stage="${o.id}">Применить стадию</button></div></div><div id="sterr-${o.id}" class="err hidden"></div>`;d.innerHTML=`<div class="order-head"><span class="oid">№${o.id}</span><span class="sub">${new Date(o.createdAt).toLocaleString('ru-RU')}</span><span class="tag ${paid?'paid':'unpaid'}">${Bank.status(o)}</span><span class="tag pay">${o.paymentMethod}</span><span class="tag stage">${st}</span></div><div class="sub">Покупатель: ${o.userEmail}</div><ul class="order-items">${o.items.map(i=>`<li>${i.name} × ${i.quantity} = ${fmt(i.price*i.quantity)} ₽</li>`).join('')}</ul><div class="order-total">Итого: ${fmt(o.total)} ₽</div>${ctrl}`;l.appendChild(d);});}
+function renderAnalytics(){UI.hide('anErr');const a=Analytics.compute();if(!a.ok){$('anBody').classList.add('hidden');UI.err('anErr','Аналитика недоступна: '+a.error);return;}$('anBody').classList.remove('hidden');$('sActive').textContent=a.active;$('sArch').textContent=a.archived;$('sTotal').textContent=a.total;$('sPaid').textContent=a.paid;$('sUnpaid').textContent=a.unpaid;$('sRev').textContent=fmt(a.rev)+' ₽';$('sAvg').textContent=fmt2(a.avg)+' ₽';$('sUnits').textContent=a.u;const top=$('anTop');top.innerHTML='';$('anNoSales').classList.toggle('hidden',a.paid!==0);a.top.forEach((t,i)=>{const d=document.createElement('div');d.className='top-item';d.innerHTML=`<span class="rank">${i+1}</span><span><b>ID ${t.id}</b> — ${t.name}</span><span style="margin-left:auto;font-weight:800;color:var(--amber2)">${t.q} шт.</span>`;top.appendChild(d);});}
+function renderAll(){renderNav();renderCatalog();renderCart();renderAccount();renderBank();renderHistory();renderAdminProducts();renderAdminCategories();renderAdminOrders();renderAnalytics();}
+function afterLogin(){const r=Bank.ensure();renderAll();if(r.ok&&r.created)UI.toast('Учебные счета созданы: Debit 10 000 ₽, кредит 30 000 ₽.','info');else if(!r.ok)UI.toast(r.error,'err');}
+/* ---- events (один раз) ---- */
+function wire(){
+  $('nav').addEventListener('click',e=>{const b=e.target.closest('.nav-btn');if(!b)return;const sec=b.dataset.sec;if(['bank','history'].includes(sec)&&!S.ses.logged){UI.toast('Раздел доступен после входа.','err');UI.go('account');renderAccount();return;}if(sec.startsWith('a-')){const a=S.adminAccess();if(!a.ok){UI.toast(a.error,'err');UI.go('account');renderAccount();return;}}UI.go(sec);renderAll();});
+  $('catBtns').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;S.ses.cat=b.dataset.cat;renderCatalog();});
+  $('fApply').addEventListener('click',()=>{const mn=$('fMin').value.trim(),mx=$('fMax').value.trim();let min=null,max=null;if(mn!==''){min=Number(mn);if(!Number.isFinite(min)||min<0)return UI.toast('Мин. цена — неотрицательное число.','err');}if(mx!==''){max=Number(mx);if(!Number.isFinite(max)||max<0)return UI.toast('Макс. цена — неотрицательное число.','err');}if(min!==null&&max!==null&&min>max)return UI.toast('Мин. цена больше макс.','err');S.ses.search=$('fSearch').value;S.ses.min=min;S.ses.max=max;renderCatalog();});
+  $('fReset').addEventListener('click',()=>{S.ses.cat='all';S.ses.search='';S.ses.min=null;S.ses.max=null;S.ses.sort=null;$('fSearch').value='';$('fMin').value='';$('fMax').value='';renderCatalog();});
+  $('fAsc').addEventListener('click',()=>{S.ses.sort='asc';renderCatalog();});
+  $('fDesc').addEventListener('click',()=>{S.ses.sort='desc';renderCatalog();});
+  $('catalogGrid').addEventListener('click',e=>{const a=e.target.closest('[data-add]');const d=e.target.closest('[data-detail]');if(a){const r=Cart.add(Number(a.dataset.add));if(!r.ok)return UI.toast(r.error,'err');renderCart();renderNav();UI.toast('Товар добавлен в корзину.');}if(d){const p=Catalog.any(Number(d.dataset.detail));S.ses.selected=p.id;$('detailBox').classList.remove('hidden');$('detailBox').innerHTML=`<div class="card"><b>${p.name}</b> · ID ${p.id} · ${p.category} · <b style="color:var(--amber2)">${fmt(p.price)} ₽</b></div>`;UI.hide('detailErr');}});
+  $('detailBtn').addEventListener('click',()=>{const p=V.id($('detailId').value);if(!p.ok)return UI.toast(p.error,'err');const prod=Catalog.active().find(x=>x.id===p.value);if(!prod){const any=Catalog.any(p.value);S.ses.selected=null;$('detailBox').classList.add('hidden');UI.err('detailErr',any&&any.isArchived?'Товар в архиве и недоступен.':'Товар с таким ID не найден.');return;}S.ses.selected=prod.id;UI.hide('detailErr');$('detailBox').classList.remove('hidden');$('detailBox').innerHTML=`<div class="card"><b>${prod.name}</b> · ID ${prod.id} · ${prod.category} · <b style="color:var(--amber2)">${fmt(prod.price)} ₽</b></div>`;});
+  $('quickAdd').addEventListener('click',()=>{if(S.ses.selected===null)return UI.toast('Сначала выберите товар (Подробнее).','err');const r=Cart.add(S.ses.selected);if(!r.ok)return UI.toast(r.error,'err');renderCart();renderNav();UI.toast('Товар добавлен в корзину.');});
+  $('cartList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;let r;if(b.dataset.plus)r=Cart.qty(Number(b.dataset.plus),1);else if(b.dataset.minus)r=Cart.qty(Number(b.dataset.minus),-1);else if(b.dataset.rm)r=Cart.remove(Number(b.dataset.rm));if(r&&!r.ok)UI.toast(r.error,'err');renderCart();renderNav();});
+  $('clearCart').addEventListener('click',()=>{Cart.clear();renderCart();renderNav();});
+  $('checkoutOpen').addEventListener('click',()=>{UI.hide('coErr');if(!S.data.cart.length)return UI.toast('Добавьте товары в корзину.','err');if(!S.ses.logged){UI.toast('Для оформления выполните вход.','err');UI.go('account');renderAccount();return;}if(Cart.unavailable().length)return UI.toast('В корзине архивные товары. Удалите или восстановите.','err');let html='<ul class="order-items">';S.data.cart.forEach(it=>{const p=Catalog.any(it.productId);if(p)html+=`<li>${p.name} × ${it.quantity} = ${fmt(p.price*it.quantity)} ₽</li>`;});html+=`</ul><b>Итого: ${fmt(Cart.totals().t)} ₽</b>`;$('checkoutSummary').innerHTML=html;$('checkoutForm').reset();$('coName').value=S.data.profile.name;$('checkoutBox').classList.remove('hidden');});
+  $('coBack').addEventListener('click',()=>$('checkoutBox').classList.add('hidden'));
+  $('checkoutForm').addEventListener('submit',e=>{e.preventDefault();UI.hide('coErr');const pm=(document.querySelector('#checkoutForm input[name=pm]:checked')||{}).value||null;const r=Orders.create({name:$('coName').value,addr:$('coAddr').value,pm,items:S.data.cart});if(!r.ok)return UI.err('coErr',r.error);$('checkoutBox').classList.add('hidden');renderAll();UI.toast(`Заказ №${r.order.id} на ${fmt(r.order.total)} ₽ создан. Оплатите ниже.`);UI.go('history');renderHistory();});
+  $('regForm').addEventListener('submit',e=>{e.preventDefault();UI.hide('regErr');const r=Account.register($('regName').value,$('regEmail').value);if(!r.ok)return UI.err('regErr',r.error);afterLogin();UI.toast('Добро пожаловать, '+r.name+'!');e.target.reset();});
+  $('loginForm').addEventListener('submit',e=>{e.preventDefault();UI.hide('loginErr');const r=Account.login($('loginEmail').value);if(!r.ok)return UI.err('loginErr',r.error);afterLogin();UI.toast('С возвращением, '+r.name+'!');e.target.reset();});
+  $('logout').addEventListener('click',()=>{Account.logout();renderAll();UI.go('catalog');UI.toast('Вы вышли из аккаунта.','info');});
+  $('adminToggle').addEventListener('click',()=>{const r=Account.toggleAdmin();if(!r.ok)return UI.toast(r.error,'err');renderAll();if(r.admin){UI.toast('Режим администратора включён.','info');UI.go('a-products');}else{UI.toast('Админ-режим выключен.','info');UI.go('catalog');}});
+  $('goBank').addEventListener('click',()=>{UI.go('bank');renderBank();});
+  const bankForm=(form,inp,err,fn,msg)=>{$(form).addEventListener('submit',e=>{e.preventDefault();UI.hide(err);const r=fn($(inp).value);if(!r.ok)return UI.err(err,r.error);$(inp).value='';renderAll();UI.toast(msg(r));});};
+  bankForm('topupForm','topupAmt','topupErr',v=>Bank.manual(TX.TOP_UP,v),r=>`Пополнение +${fmt(r.amount)} ₽.`);
+  bankForm('c2dForm','c2dAmt','c2dErr',v=>Bank.manual(TX.C2D,v),r=>`Перевод +${fmt(r.amount)} ₽ на Debit; долг +${fmt(r.amount+r.tx.interest)} ₽ (проценты ${fmt(r.tx.interest)} ₽).`);
+  bankForm('d2cForm','d2cAmt','d2cErr',v=>Bank.manual(TX.D2C,v),r=>`Погашение: долг −${fmt(r.amount)} ₽.`);
+  $('historyList').addEventListener('click',e=>{const b=e.target.closest('[data-pay]');if(!b)return;const id=Number(b.dataset.pay);UI.hide('payerr-'+id);const r=Bank.pay(id);if(!r.ok)return UI.err('payerr-'+id,r.error);renderAll();UI.toast(`Учебная оплата выполнена. Заказ №${r.order.id} · ${fmt(r.amount)} ₽.`);});
+  $('prodCreate').addEventListener('submit',e=>{e.preventDefault();UI.hide('pcErr');const r=Catalog.create($('pcName').value,$('pcCat').value,$('pcPrice').value);if(!r.ok)return UI.err('pcErr',r.error);e.target.reset();renderAll();UI.toast(`Товар добавлен: ID ${r.id} «${r.name}».`);});
+  const loadEdit=idRaw=>{UI.hide('peErr');const a=S.adminAccess();if(!a.ok)return UI.err('peErr',a.error);const p=V.id(idRaw);if(!p.ok)return UI.err('peErr',p.error);const prod=Catalog.any(p.value);if(!prod)return UI.err('peErr',`Товар ID ${p.value} не найден.`);$('peId').value=prod.id;$('peName').value=prod.name;$('peCat').value=prod.category;$('pePrice').value=prod.price;};
+  $('peLoad').addEventListener('click',()=>loadEdit($('peId').value));
+  $('prodEdit').addEventListener('submit',e=>{e.preventDefault();UI.hide('peErr');const p=V.id($('peId').value);if(!p.ok)return UI.err('peErr',p.error);const r=Catalog.edit(p.value,$('peName').value,$('peCat').value,$('pePrice').value);if(!r.ok)return UI.err('peErr',r.error);renderAll();UI.toast(`Товар ID ${r.id} обновлён.`+(r.inCart?' Цена в корзине пересчитана.':''));});
+  $('aProdBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.edit)return loadEdit(b.dataset.edit);if(b.dataset.arch){const r=Catalog.archive(Number(b.dataset.arch),b.dataset.to==='1');if(!r.ok)return UI.err('aProdErr',r.error);renderAll();UI.toast(r.arch?`Товар ID ${r.id} архивирован.`:`Товар ID ${r.id} восстановлен.`);return;}if(b.dataset.del){const id=Number(b.dataset.del);const p=Catalog.any(id);const inCart=S.data.cart.some(i=>i.productId===id);const inOrd=S.data.orders.some(o=>o.items.some(i=>i.productId===id));if(p&&!inCart&&!inOrd&&!confirm(`Удалить товар ID ${id} «${p.name}» окончательно?`))return;const r=Catalog.remove(id);if(!r.ok)return UI.err('aProdErr',r.error);renderAll();UI.toast(`Товар ID ${id} удалён.`);}});
+  $('catAdd').addEventListener('submit',e=>{e.preventDefault();UI.hide('caErr');const r=Catalog.addCat($('caName').value);if(!r.ok)return UI.err('caErr',r.error);e.target.reset();renderAll();UI.toast(`Категория «${r.name}» добавлена.`);});
+  $('catRename').addEventListener('submit',e=>{e.preventDefault();UI.hide('crErr');const r=Catalog.renameCat($('crOld').value,$('crNew').value);if(!r.ok)return UI.err('crErr',r.error);e.target.reset();renderAll();UI.toast(`Категория переименована в «${r.name}».`);});
+  $('aCatList').addEventListener('click',e=>{const b=e.target.closest('[data-delcat]');if(!b)return;const r=Catalog.delCat(b.dataset.delcat);if(!r.ok)return UI.err('aCatErr',r.error);renderAll();UI.toast(`Категория «${r.name}» удалена.`);});
+  $('aoPay').addEventListener('change',renderAdminOrders);$('aoStage').addEventListener('change',renderAdminOrders);
+  $('aOrdList').addEventListener('click',e=>{const b=e.target.closest('[data-stage]');if(!b)return;const id=Number(b.dataset.stage);UI.hide('sterr-'+id);const r=Admin.apply(id,$('st-'+id).value);if(!r.ok)return UI.err('sterr-'+id,r.error);renderAll();UI.toast(`Заказ №${id}: ${r.from} → ${r.to}.`);});
+}
+/* ---- init ---- */
+S.load();S.ensureCatalog();wire();renderAll();UI.go('catalog');
+</script>
 </body>
 </html>
+```
