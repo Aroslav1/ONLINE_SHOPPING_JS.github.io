@@ -1,7 +1,3 @@
-// ТЗ №7: счета, переводы, проценты, погашение, оплата, определение факта оплаты.
-// Импортирует store, orders (чтение заказа), validators, constants.
-// Определение оплаты — в одном месте (isOrderPaid), доступно analytics и main/ui.
-
 import * as store from './store.js';
 import { findOrder } from './orders.js';
 import { parseAmount } from './validators.js';
@@ -10,7 +6,6 @@ import {
     BANK_START_DEBIT, BANK_CREDIT_LIMIT, CREDIT_INTEREST_RATE
 } from './constants.js';
 
-// ----- Чтение -----
 export function getBank() { return store.getBank(); }
 export function getBankError() { return store.getErrors().bank; }
 
@@ -23,7 +18,6 @@ export function calcCreditInterest(amount) {
     return Math.round(amount * CREDIT_INTEREST_RATE);
 }
 
-// Единый источник факта оплаты
 export function isOrderPaid(order) {
     const bank = store.getBank();
     return Boolean(bank) && bank.userEmail === order.userEmail &&
@@ -47,7 +41,6 @@ export function getPaidOrderIds() {
     return set;
 }
 
-// ----- Доступ -----
 function checkBankAccess() {
     const login = store.checkLoginAccess();
     if (!login.ok) return { ok: false, error: 'Банковские операции доступны только после учебного входа.' };
@@ -61,7 +54,6 @@ function checkBankAccess() {
     return { ok: true };
 }
 
-// Инициализация один раз при первом входе (вызывает main после входа)
 export function ensureOnLogin() {
     if (!store.isLoggedIn() || !store.getProfile()) return { ok: true, created: false };
     if (store.getErrors().bank) return { ok: false, error: store.getErrors().bank };
@@ -80,7 +72,6 @@ export function ensureOnLogin() {
     return { ok: true, created: false };
 }
 
-// ----- Чистая функция расчёта нового состояния -----
 function buildNextBankState(type, amount, orderId = null) {
     const bank = store.getBank();
     const debit = bank.debitBalance;
@@ -138,7 +129,6 @@ function buildNextBankState(type, amount, orderId = null) {
     return { ok: true, state: next, tx };
 }
 
-// ----- Ручные операции -----
 function manualOperation(type, rawAmount) {
     const access = checkBankAccess();
     if (!access.ok) return access;
@@ -155,7 +145,6 @@ export function topUp(rawAmount) { return manualOperation(TX_TYPES.TOP_UP, rawAm
 export function creditToDebit(rawAmount) { return manualOperation(TX_TYPES.CREDIT_TO_DEBIT, rawAmount); }
 export function debitToCredit(rawAmount) { return manualOperation(TX_TYPES.DEBIT_TO_CREDIT, rawAmount); }
 
-// ----- Оплата заказа -----
 export function payOrder(orderId) {
     const access = checkBankAccess();
     if (!access.ok) return access;
@@ -164,7 +153,7 @@ export function payOrder(orderId) {
     if (order.userEmail !== store.getProfile().email) return { ok: false, error: 'Заказ принадлежит другому профилю.' };
     if (isOrderPaid(order)) return { ok: false, error: 'Заказ уже оплачен. Повторная оплата запрещена.' };
     if (!PAYMENT_METHODS.includes(order.paymentMethod)) return { ok: false, error: 'Недопустимый способ оплаты заказа.' };
-    const amount = order.total; // сумма из сохранённого заказа, не из текста на экране
+    const amount = order.total;
     if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false, error: 'Некорректная сумма заказа.' };
     const type = order.paymentMethod === 'Debit' ? TX_TYPES.PAYMENT_DEBIT : TX_TYPES.PAYMENT_CREDIT;
     const result = buildNextBankState(type, amount, order.id);
