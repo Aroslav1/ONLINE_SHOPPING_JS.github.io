@@ -1,10 +1,5 @@
-// ТЗ №7: единственное место непосредственных обращений к localStorage и JSON.
-// Без DOM и расчётов магазина. Импортирует только константы ключей.
-
 import { STORAGE_KEYS } from './constants.js';
 
-// Чтение отличает отсутствующий ключ от повреждённых данных.
-// Возвращает { status: 'ok'|'missing'|'error', value?, error? }
 export function readKey(key) {
     let raw;
     try {
@@ -20,7 +15,6 @@ export function readKey(key) {
     }
 }
 
-// Запись одной строкой. Возвращает { ok, error? }
 export function writeKey(key, value) {
     try {
         localStorage.setItem(key, JSON.stringify(value));
