@@ -1,6 +1,3 @@
-// ТЗ №7: корзина, количество, предварительная сумма по текущему каталогу.
-// Импортирует store, catalog (поиск товара), validators.
-
 import * as store from './store.js';
 import { findProductAny } from './catalog.js';
 
