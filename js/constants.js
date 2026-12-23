@@ -1,5 +1,3 @@
-// ТЗ №7: константы. Не импортирует функциональные разделы магазина.
-
 export const STORAGE_KEYS = Object.freeze({
     profile: 'os_profile',
     cart: 'os_cart',
@@ -11,7 +9,6 @@ export const STORAGE_KEYS = Object.freeze({
 
 export const CATALOG_DEFAULT_CATEGORIES = Object.freeze(['Электроника', 'Одежда', 'Дом']);
 
-// Стартовый набор из 9 товаров (только для первого запуска, когда os_catalog отсутствует)
 export const INITIAL_PRODUCTS = Object.freeze([
     { id: 1, name: 'Ноутбук', category: 'Электроника', price: 85000 },
     { id: 2, name: 'Футболка', category: 'Одежда', price: 1500 },
@@ -24,7 +21,6 @@ export const INITIAL_PRODUCTS = Object.freeze([
     { id: 9, name: 'Кружка', category: 'Дом', price: 650 }
 ]);
 
-// Банк (ТЗ №4): учебные правила, не менять
 export const BANK_START_DEBIT = 10000;
 export const BANK_CREDIT_LIMIT = 30000;
 export const CREDIT_INTEREST_RATE = 0.10;
@@ -48,7 +44,6 @@ export const TX_LABELS = Object.freeze({
 export const PAYMENT_METHODS = Object.freeze(['Debit', 'Credit']);
 export const ORDER_STATUS = Object.freeze({ CREATED: 'DEMO_CREATED', PAID: 'DEMO_PAID' });
 
-// Стадии обработки (ТЗ №5)
 export const FULFILLMENT_STAGES = Object.freeze(['NEW', 'PROCESSING', 'SHIPPED', 'COMPLETED']);
 export const FULFILLMENT_FLOW = Object.freeze({
     NEW: 'PROCESSING',
