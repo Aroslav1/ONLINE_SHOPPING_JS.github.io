@@ -1,6 +1,3 @@
-// ТЗ №7: учебная регистрация, вход, выход, временное состояние доступа, Google.
-// Импортирует store, validators, constants. НЕ импортирует bank (инициализацию банка вызывает main).
-
 import * as store from './store.js';
 import { validateName, isValidEmail } from './validators.js';
 import { GOOGLE_CLIENT_ID } from './constants.js';
@@ -45,7 +42,6 @@ export function toggleAdmin() {
     return { ok: true, isAdmin: store.isAdmin() };
 }
 
-// ----- Google Identity Services -----
 function decodeJwtPayload(jwt) {
     const base64Url = jwt.split('.')[1];
     const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
@@ -54,8 +50,6 @@ function decodeJwtPayload(jwt) {
     return JSON.parse(new TextDecoder('utf-8').decode(bytes));
 }
 
-// onLogin — колбэк из main (после входа: инициализация банка + перерисовка).
-// onError — колбэк для вывода ошибки в блок google-auth-error.
 export function initGoogle(onLogin, onError) {
     const btnEl = document.getElementById('google-btn');
 
