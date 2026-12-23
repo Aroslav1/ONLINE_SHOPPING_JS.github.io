@@ -1,13 +1,8 @@
-// ТЗ №7: отрисовка DOM и сообщения. Показывает переданные данные.
-// НЕ выполняет финансовые операции, не выдаёт ID, не сохраняет состояние.
-// Импортирует только constants (метки). Данные получает из main.
-
 import { TX_LABELS, FULFILLMENT_STAGES, FULFILLMENT_LABELS } from './constants.js';
 import { formatPrice, formatMoney2 } from './validators.js';
 
 const $ = id => document.getElementById(id);
 
-// ----- Сообщения -----
 let messageTimer = null;
 export function showMessage(text) {
     const el = $('message');
@@ -29,7 +24,6 @@ export function hideError(id) {
     if (el) el.classList.add('hidden');
 }
 
-// ----- Навигация -----
 export function switchSection(sectionId) {
     document.querySelectorAll('body > section').forEach(s => s.classList.add('hidden'));
     document.querySelectorAll('.main-nav .nav-btn').forEach(b => b.classList.remove('active'));
@@ -55,7 +49,6 @@ export function setAdminModeButton(isAdmin) {
     $('admin-mode-btn').textContent = isAdmin ? 'Выключить админ-режим' : 'Режим администратора';
 }
 
-// ----- Каталог -----
 export function renderCategoryButtons(categories, currentCategory) {
     const wrap = $('category-buttons');
     wrap.innerHTML = '';
@@ -102,7 +95,6 @@ export function renderDetail(product, errorMessage) {
 
 export function hideDetail() { $('detail-block').classList.add('hidden'); }
 
-// ----- Корзина -----
 export function renderCart(items, totals) {
     const list = $('cart-list');
     list.innerHTML = '';
@@ -162,7 +154,6 @@ export function getCheckoutInput() {
     };
 }
 
-// ----- Кабинет -----
 export function renderAccount(vm) {
     if (vm.loggedIn) {
         $('guest-block').classList.add('hidden');
@@ -180,7 +171,6 @@ export function renderAccount(vm) {
     }
 }
 
-// ----- Банк -----
 export function renderBank(vm) {
     $('bank-error-block').classList.add('hidden');
     if (!vm.loggedIn) {
@@ -228,7 +218,6 @@ function renderBankTransactions(transactions) {
     });
 }
 
-// ----- История заказов -----
 export function renderHistory(orders, loggedIn) {
     const list = $('history-list');
     list.innerHTML = '';
@@ -262,7 +251,6 @@ export function renderHistory(orders, loggedIn) {
     });
 }
 
-// ----- Админ: товары -----
 export function renderAdminProducts(vm) {
     $('admin-products-error').classList.add('hidden');
     const tbody = $('admin-products-tbody');
@@ -324,7 +312,6 @@ export function getProductFormInput(prefix) {
 export function getEditId() { return $('edit-id').value; }
 export function resetForm(id) { $(id).reset(); }
 
-// ----- Админ: категории -----
 export function renderAdminCategories(vm) {
     $('admin-categories-error').classList.add('hidden');
     const list = $('admin-categories-list');
@@ -341,7 +328,6 @@ export function renderAdminCategories(vm) {
 export function getCategoryAddInput() { return $('category-add-name').value; }
 export function getCategoryRenameInput() { return { oldName: $('rename-old-category').value, newName: $('rename-new-name').value }; }
 
-// ----- Админ: заказы -----
 export function renderAdminOrders(vm) {
     const list = $('admin-orders-list');
     list.innerHTML = '';
@@ -386,7 +372,6 @@ export function getStageSelect(orderId) {
     return sel ? sel.value : null;
 }
 
-// ----- Админ: аналитика -----
 export function renderAnalytics(result) {
     $('analytics-error').classList.add('hidden');
     const content = $('analytics-content');
