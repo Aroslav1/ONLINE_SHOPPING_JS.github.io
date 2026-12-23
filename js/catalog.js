@@ -1,10 +1,6 @@
-// ТЗ №7: товары, категории, поиск, сортировка, архив, проверка ссылок перед удалением.
-// Импортирует store, validators, constants. Не импортирует cart/orders (читает ссылки из store).
-
 import * as store from './store.js';
 import { parseAmount, validateName } from './validators.js';
 
-// ----- Чтение -----
 export function findProductAny(id) {
     const cat = store.getCatalog();
     return cat ? cat.products.find(p => p.id === id) : undefined;
@@ -42,7 +38,6 @@ export function getCounts() {
     return { active, archived: cat.products.length - active, nextProductId: cat.nextProductId };
 }
 
-// ----- Изменение каталога: копия → мутатор → commit -----
 function buildNext(mutator) {
     const cat = store.getCatalog();
     const next = {
@@ -120,7 +115,6 @@ export function setArchived(id, archive) {
     return { ok: true, id, archive, inCart };
 }
 
-// Проверка ссылок — читаем корзину и заказы из общего состояния (без импорта cart/orders)
 export function deleteProduct(id) {
     const access = store.checkAdminAccess();
     if (!access.ok) return access;
@@ -134,7 +128,7 @@ export function deleteProduct(id) {
         return { ok: false, error: `Товар ID ${id} упоминается в ${where} (включая неоплаченные заказы). Удаление запрещено — используйте архив.` };
     }
     const result = buildNext(next => {
-        next.products = next.products.filter(p => p.id !== id); // nextProductId не уменьшается
+        next.products = next.products.filter(p => p.id !== id);
         return null;
     });
     if (!result.ok) return result;
@@ -143,7 +137,6 @@ export function deleteProduct(id) {
     return { ok: true, id };
 }
 
-// ----- Категории -----
 function isDuplicateCategory(name, exclude = null) {
     return getCategories().some(c => c !== exclude && c.toLowerCase() === name.toLowerCase());
 }
