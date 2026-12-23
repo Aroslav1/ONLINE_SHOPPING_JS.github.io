@@ -1,6 +1,3 @@
-// ТЗ №7: точка входа. Запуск, обработчики (addEventListener один раз), вызов логики,
-// получение данных и передача их в ui. Не содержит расчётов магазина.
-
 import * as store from './store.js';
 import * as catalog from './catalog.js';
 import * as cart from './cart.js';
@@ -12,7 +9,6 @@ import * as analytics from './analytics.js';
 import * as ui from './ui.js';
 import { parseId } from './validators.js';
 
-// ----- Сборка данных и отрисовка -----
 function renderNav() {
     const profile = store.getProfile();
     const name = (store.isLoggedIn() && profile) ? profile.name : 'Гость';
@@ -25,7 +21,6 @@ function renderCatalogSection() {
     const err = store.getErrors().catalog;
     const categories = catalog.getCategories();
     const s = store.getSession();
-    // если выбранного фильтра больше нет — переключаем на «Все товары»
     if (s.currentCategory !== 'all' && !categories.includes(s.currentCategory)) {
         store.setFilters({ currentCategory: 'all' });
     }
@@ -135,7 +130,6 @@ function renderAll() {
     renderAdminAnalytics();
 }
 
-// ----- Навигация -----
 function goTo(sectionId, navId) {
     ui.switchSection(sectionId);
     ui.setNavActive(navId);
@@ -154,9 +148,7 @@ function openAdmin(sectionId, navId) {
     goTo(sectionId, navId);
 }
 
-// ----- Обработчики (подключаются один раз) -----
 function wireEvents() {
-    // Навигация
     document.getElementById('nav-catalog').addEventListener('click', () => goTo('section-catalog', 'nav-catalog'));
     document.getElementById('nav-cart').addEventListener('click', () => { goTo('section-cart', 'nav-cart'); renderCartSection(); });
     document.getElementById('nav-account').addEventListener('click', () => { goTo('section-account', 'nav-account'); renderAccountSection(); });
@@ -173,7 +165,6 @@ function wireEvents() {
     document.getElementById('nav-admin-orders').addEventListener('click', () => openAdmin('section-admin-orders', 'nav-admin-orders'));
     document.getElementById('nav-admin-analytics').addEventListener('click', () => openAdmin('section-admin-analytics', 'nav-admin-analytics'));
 
-    // Каталог: фильтры, поиск, сортировка
     document.getElementById('category-buttons').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-category]');
         if (!btn) return;
@@ -201,7 +192,6 @@ function wireEvents() {
     document.getElementById('sort-asc').addEventListener('click', () => { store.setFilters({ currentSort: 'asc' }); renderCatalogSection(); });
     document.getElementById('sort-desc').addEventListener('click', () => { store.setFilters({ currentSort: 'desc' }); renderCatalogSection(); });
 
-    // Подробнее / добавить в корзину
     document.getElementById('show-detail-btn').addEventListener('click', () => {
         const parsed = parseId(document.getElementById('detail-id').value);
         if (!parsed.ok) { ui.showMessage(parsed.error); return; }
@@ -224,7 +214,6 @@ function wireEvents() {
         ui.showMessage('Товар добавлен в корзину.');
     });
 
-    // Корзина: делегирование
     document.getElementById('cart-list').addEventListener('click', (e) => {
         const btn = e.target.closest('button');
         if (!btn) return;
@@ -239,7 +228,6 @@ function wireEvents() {
     });
     document.getElementById('clear-cart-btn').addEventListener('click', () => { cart.clearCart(); renderCartSection(); renderNav(); });
 
-    // Checkout
     document.getElementById('checkout-btn').addEventListener('click', () => {
         ui.hideError('checkout-error');
         if (cart.getCart().length === 0) { ui.showMessage('Добавьте товары в корзину.'); return; }
@@ -266,7 +254,6 @@ function wireEvents() {
         renderHistorySection();
     });
 
-    // Регистрация / вход / выход / админ-режим
     document.getElementById('register-form').addEventListener('submit', (e) => {
         e.preventDefault();
         ui.hideError('register-error');
@@ -288,7 +275,6 @@ function wireEvents() {
     document.getElementById('logout-btn').addEventListener('click', () => {
         account.logout();
         renderAll();
-        // закрываем личные/админ разделы, корзина и история сохраняются
         const personal = ['section-bank', 'section-history', 'section-account', 'section-admin-products', 'section-admin-categories', 'section-admin-orders', 'section-admin-analytics'];
         if (personal.some(id => !document.getElementById(id).classList.contains('hidden'))) {
             goTo('section-catalog', 'nav-catalog');
@@ -305,12 +291,10 @@ function wireEvents() {
     document.getElementById('account-bank-btn').addEventListener('click', () => { goTo('section-bank', 'nav-bank'); renderBankSection(); });
     document.getElementById('bank-login-btn').addEventListener('click', () => { goTo('section-account', 'nav-account'); renderAccountSection(); });
 
-    // Банк: формы
     wireBankForm('topup-form', 'topup-amount', 'topup-error', bank.topUp, (r) => `Пополнение выполнено: +${r.amount} ₽ на Debit.`);
     wireBankForm('credit-to-debit-form', 'credit-to-debit-amount', 'credit-to-debit-error', bank.creditToDebit, (r) => `Перевод выполнен: +${r.amount} ₽ на Debit; долг +${r.amount + r.tx.interest} ₽ (проценты ${r.tx.interest} ₽).`);
     wireBankForm('debit-to-credit-form', 'debit-to-credit-amount', 'debit-to-credit-error', bank.debitToCredit, (r) => `Погашение выполнено: задолженность уменьшена на ${r.amount} ₽.`);
 
-    // История: оплата (делегирование)
     document.getElementById('history-list').addEventListener('click', (e) => {
         const btn = e.target.closest('.pay-order-btn');
         if (!btn) return;
@@ -322,7 +306,6 @@ function wireEvents() {
         ui.showMessage(`Учебная оплата выполнена. Заказ №${r.order.id} • ${r.amount} ₽ (${r.order.paymentMethod}).`);
     });
 
-    // Админ: товары
     document.getElementById('product-create-form').addEventListener('submit', (e) => {
         e.preventDefault();
         ui.hideError('product-create-error');
@@ -362,7 +345,6 @@ function wireEvents() {
         }
         if (action === 'delete') {
             const p = catalog.findProductAny(id);
-            // проверку ссылок делает catalog.deleteProduct; confirm — только если удаление в принципе возможно
             const inCart = store.getCart().some(i => i.productId === id);
             const inOrders = store.getOrders().some(o => o.items.some(i => i.productId === id));
             if (p && !inCart && !inOrders && !ui.confirmDelete(id, p.name)) return;
@@ -373,7 +355,6 @@ function wireEvents() {
         }
     });
 
-    // Админ: категории
     document.getElementById('category-add-form').addEventListener('submit', (e) => {
         e.preventDefault();
         ui.hideError('category-add-error');
@@ -402,7 +383,6 @@ function wireEvents() {
         ui.showMessage(`Категория «${r.name}» удалена. Категорий: ${r.count}.`);
     });
 
-    // Админ: заказы (фильтры + стадии)
     document.getElementById('admin-orders-payment-filter').addEventListener('change', renderAdminOrders);
     document.getElementById('admin-orders-stage-filter').addEventListener('change', renderAdminOrders);
     document.getElementById('admin-orders-list').addEventListener('click', (e) => {
@@ -441,7 +421,6 @@ function loadEditForm(idRaw) {
     ui.fillEditForm(p);
 }
 
-// После входа: инициализация банка один раз + перерисовка
 function afterLogin() {
     const r = bank.ensureOnLogin();
     renderAll();
@@ -449,7 +428,6 @@ function afterLogin() {
     else if (!r.ok) ui.showMessage(r.error);
 }
 
-// ----- Запуск: восстановить данные → обработчики один раз → отрисовка -----
 function init() {
     store.loadAll();
     store.ensureInitialCatalog();
