@@ -1,6 +1,3 @@
-// ТЗ №7: общие проверки. Получают значения, возвращают результат.
-// Не читают HTML и не записывают данные. Не импортируют разделы магазина.
-
 export function parseAmount(raw) {
     const trimmed = String(raw).trim();
     if (trimmed === '') return { ok: false, error: 'Введите сумму.' };
@@ -33,7 +30,6 @@ export function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// Форматирование денег для вывода (чистая функция)
 export function formatPrice(n) {
     return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
