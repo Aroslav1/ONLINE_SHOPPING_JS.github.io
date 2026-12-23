@@ -1,14 +1,8 @@
-// ТЗ №7: допуск к административным изменениям и стадии обработки заказа.
-// Импортирует store, catalog (товары/категории), orders (заказы), bank (факт оплаты), constants.
-
 import * as store from './store.js';
 import * as catalog from './catalog.js';
 import { findOrder } from './orders.js';
 import { isOrderPaid } from './bank.js';
 import { FULFILLMENT_STAGES, FULFILLMENT_FLOW } from './constants.js';
-
-// Допуск к изменениям товаров/категорий проверяется внутри catalog через store.checkAdminAccess.
-// Здесь — стадии обработки и чтение списка заказов для админки.
 
 export function getFulfillmentStatus(orderId) {
     const rec = store.getOrderAdmin().find(r => r.orderId === orderId);
@@ -39,7 +33,6 @@ export function applyStage(orderId, target) {
     if (target !== allowedNext) {
         return { ok: false, error: `Переход ${current} → ${target} запрещён. Разрешён только ${current} → ${allowedNext}. Обратные переходы и пропуск стадий запрещены.` };
     }
-    // PROCESSING — только после оплаты; оплату вручную не назначаем
     if (target === 'PROCESSING' && !isOrderPaid(order)) {
         return { ok: false, error: 'Заказ не оплачен (DEMO_CREATED). Стадия PROCESSING доступна только после оплаты.' };
     }
@@ -52,7 +45,6 @@ export function applyStage(orderId, target) {
     return { ok: true, orderId, from: current, to: target };
 }
 
-// Проброс операций каталога (допуск проверяется в catalog)
 export const createProduct = catalog.createProduct;
 export const editProduct = catalog.editProduct;
 export const setArchived = catalog.setArchived;
