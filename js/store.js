@@ -1,18 +1,13 @@
-// ТЗ №7: единое состояние приложения. Чтение и подтверждённое изменение.
-// Импортирует storage, constants, validators. НЕ импортирует ui/main/разделы.
-// Импортированные имена нельзя переназначать — поэтому состояние меняем функциями.
-
 import { readKey, writeKey } from './storage.js';
 import { STORAGE_KEYS, TX_TYPES, FULFILLMENT_STAGES, CATALOG_DEFAULT_CATEGORIES, INITIAL_PRODUCTS } from './constants.js';
 
-// ----- Внутреннее состояние (единственная копия) -----
 const data = {
     profile: null,
-    catalog: null,        // {products, categories, nextProductId}
-    cart: [],             // [{productId, quantity}]
-    orders: [],           // заказы со снимками
-    bank: null,           // {userEmail, debitBalance, creditLimit, creditDebt, transactions}
-    orderAdmin: []        // [{orderId, fulfillmentStatus}]
+    catalog: null,        
+    cart: [],             
+    orders: [],           
+    bank: null,           
+    orderAdmin: []        
 };
 
 const errors = {
@@ -22,7 +17,6 @@ const errors = {
     orderAdmin: null
 };
 
-// Временная сессия (не финансовая): вход, режим, фильтры, выбранный товар
 const session = {
     isLoggedIn: false,
     isAdmin: false,
@@ -34,7 +28,6 @@ const session = {
     selectedProductId: null
 };
 
-// ----- Геттеры -----
 export function getProfile() { return data.profile; }
 export function getCatalog() { return data.catalog; }
 export function getCart() { return data.cart; }
@@ -46,7 +39,6 @@ export function getSession() { return session; }
 export function isLoggedIn() { return session.isLoggedIn; }
 export function isAdmin() { return session.isAdmin; }
 
-// ----- Проверки доступа (читают сессию) -----
 export function checkLoginAccess() {
     if (!session.isLoggedIn || !data.profile) {
         return { ok: false, error: 'Действие доступно только после учебного входа.' };
@@ -60,7 +52,6 @@ export function checkAdminAccess() {
     return { ok: true };
 }
 
-// ----- Изменение сессии -----
 export function setLoggedIn(v) { session.isLoggedIn = v; }
 export function setAdmin(v) { session.isAdmin = v; }
 export function setFilters(patch) { Object.assign(session, patch); }
@@ -71,7 +62,6 @@ export function resetSessionAccess() {
     session.isAdmin = false;
 }
 
-// ----- Проверки целостности состояния -----
 export function getCatalogStateError(s) {
     if (!s || typeof s !== 'object' || Array.isArray(s)) return 'запись не является объектом';
     if (!Array.isArray(s.products)) return 'products повреждён';
@@ -140,17 +130,14 @@ export function getOrderAdminError(arr) {
     return null;
 }
 
-// ----- Загрузка шести ключей (вызывается явно из main) -----
 export function loadAll() {
-    // profile
+    
     const pr = readKey(STORAGE_KEYS.profile);
     data.profile = pr.status === 'ok' ? pr.value : null;
 
-    // cart
     const cr = readKey(STORAGE_KEYS.cart);
     data.cart = (cr.status === 'ok' && Array.isArray(cr.value)) ? cr.value : [];
 
-    // orders
     const or = readKey(STORAGE_KEYS.orders);
     errors.orders = null;
     if (or.status === 'ok') {
@@ -162,7 +149,6 @@ export function loadAll() {
         data.orders = [];
     }
 
-    // catalog
     const ct = readKey(STORAGE_KEYS.catalog);
     errors.catalog = null;
     if (ct.status === 'ok') {
@@ -172,10 +158,9 @@ export function loadAll() {
     } else if (ct.status === 'error') {
         data.catalog = null; errors.catalog = ct.error + ' Сохранённый каталог не изменён.';
     } else {
-        data.catalog = null; // отсутствующий ключ — создадим ниже
+        data.catalog = null;
     }
 
-    // bank
     const bk = readKey(STORAGE_KEYS.bank);
     errors.bank = null;
     if (bk.status === 'ok') {
@@ -185,10 +170,9 @@ export function loadAll() {
     } else if (bk.status === 'error') {
         data.bank = null; errors.bank = bk.error + ' Сохранённые счета не изменены.';
     } else {
-        data.bank = null; // создадим при первом входе
+        data.bank = null;
     }
 
-    // orderAdmin
     const oa = readKey(STORAGE_KEYS.orderAdmin);
     errors.orderAdmin = null;
     if (oa.status === 'ok') {
@@ -201,11 +185,9 @@ export function loadAll() {
         data.orderAdmin = [];
     }
 
-    // Вход и режим — временные, всегда сброшены при загрузке
     resetSessionAccess();
 }
 
-// Создание начального каталога только при отсутствующем ключе (один раз)
 export function ensureInitialCatalog() {
     if (data.catalog !== null || errors.catalog) return;
     const initial = {
@@ -220,7 +202,6 @@ export function ensureInitialCatalog() {
     else errors.catalog = 'Не удалось сохранить стартовый каталог: ' + w.error;
 }
 
-// ----- Подтверждённые изменения: проверка → запись → память -----
 export function commitCatalog(next) {
     const err = getCatalogStateError(next);
     if (err) return { ok: false, error: 'Изменение каталога отклонено: ' + err };
