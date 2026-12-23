@@ -1,7 +1,3 @@
-// ТЗ №7: создание заказа со снимком данных и чтение истории.
-// Импортирует store, catalog (товары для снимка), validators, constants.
-// НЕ импортирует bank — статус оплаты вычисляет bank, main передаёт его в ui.
-
 import * as store from './store.js';
 import { findProductAny } from './catalog.js';
 import { validateName } from './validators.js';
@@ -17,8 +13,6 @@ export function getUserOrders(email) {
     return store.getOrders().filter(o => o.userEmail === email).sort((a, b) => b.id - a.id);
 }
 
-// Создание заказа: проверяем поля и товары, делаем снимок, сохраняем, очищаем корзину.
-// items передаёт main (получает из cart). Возвращает { ok, order? | error }.
 export function createOrder({ recipientName, address, paymentMethod, items }) {
     const access = store.checkLoginAccess();
     if (!access.ok) return { ok: false, error: 'Вы не вошли в систему.' };
@@ -54,7 +48,7 @@ export function createOrder({ recipientName, address, paymentMethod, items }) {
     orders.push(order);
     const s = store.setOrders(orders);
     if (!s.ok) return s;
-    const c = store.setCart([]); // очистка корзины после успешного оформления
+    const c = store.setCart([]);
     if (!c.ok) return c;
     return { ok: true, order };
 }
