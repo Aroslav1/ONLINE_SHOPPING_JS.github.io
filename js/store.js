@@ -1,13 +1,13 @@
 import { readKey, writeKey } from './storage.js';
-import { STORAGE_KEYS, TX_TYPES, FULFILLMENT_STAGES, CATALOG_DEFAULT_CATEGORIES, INITIAL_PRODUCTS } from './constants.js';
+import { STORAGE_KEYS, TX_TYPES, FULFILLMENT_STAGES, CATALOG_DEFAULT_CATEGORIES } from './constants.js';
 
 const data = {
     profile: null,
-    catalog: null,        
-    cart: [],             
-    orders: [],           
-    bank: null,           
-    orderAdmin: []        
+    catalog: null,
+    cart: [],
+    orders: [],
+    bank: null,
+    orderAdmin: []
 };
 
 const errors = {
@@ -131,7 +131,6 @@ export function getOrderAdminError(arr) {
 }
 
 export function loadAll() {
-    
     const pr = readKey(STORAGE_KEYS.profile);
     data.profile = pr.status === 'ok' ? pr.value : null;
 
@@ -188,12 +187,18 @@ export function loadAll() {
     resetSessionAccess();
 }
 
-export function ensureInitialCatalog() {
+export function ensureInitialCatalog(baseProducts) {
     if (data.catalog !== null || errors.catalog) return;
+    if (!Array.isArray(baseProducts) || baseProducts.length === 0) {
+        errors.catalog = 'Нет сохранённого каталога, и не удалось загрузить catalog.json.';
+        return;
+    }
     const initial = {
-        products: INITIAL_PRODUCTS.map(p => ({ ...p, isArchived: false })),
+        products: baseProducts.map(p => ({
+            id: p.id, name: p.name, category: p.category, price: p.price, isArchived: false
+        })),
         categories: CATALOG_DEFAULT_CATEGORIES.slice(),
-        nextProductId: INITIAL_PRODUCTS.reduce((max, p) => Math.max(max, p.id), 0) + 1
+        nextProductId: baseProducts.reduce((max, p) => Math.max(max, p.id), 0) + 1
     };
     const err = getCatalogStateError(initial);
     if (err) { errors.catalog = 'Стартовый каталог некорректен: ' + err; return; }
