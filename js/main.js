@@ -428,9 +428,13 @@ function afterLogin() {
     else if (!r.ok) ui.showMessage(r.error);
 }
 
-function init() {
+async function init() {
     store.loadAll();
-    store.ensureInitialCatalog();
+    if (store.getCatalog() === null && !store.getErrors().catalog) {
+        const base = await catalog.fetchBaseProducts();
+        store.ensureInitialCatalog(base.ok ? base.base : null);
+        if (!base.ok) ui.showMessage(base.error);
+    }
     wireEvents();
     renderAll();
     goTo('section-catalog', 'nav-catalog');
@@ -438,7 +442,9 @@ function init() {
         (isNewUser) => {
             afterLogin();
             const name = store.getProfile().name;
-            ui.showMessage(isNewUser ? 'Регистрация через Google выполнена! Добро пожаловать, ' + name + '.' : 'Вход через Google выполнен. Добро пожаловать, ' + name + '!');
+            ui.showMessage(isNewUser
+                ? 'Регистрация через Google выполнена! Добро пожаловать, ' + name + '.'
+                : 'Вход через Google выполнен. Добро пожаловать, ' + name + '!');
         },
         (err) => ui.showFormError('google-auth-error', err)
     );
