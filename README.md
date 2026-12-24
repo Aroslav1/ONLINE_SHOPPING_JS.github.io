@@ -1,50 +1,59 @@
-# Online Shopping v7.0 — ТЗ №7 (Code Refactoring & ES Modules)
+# Online Shopping v8.0 — ТЗ №8 (CSS Refactoring & Design System)
 
-Рефакторинг v6.0: общий JavaScript разделён на ES-модули с понятной ответственностью.
-Интерфейс, данные и правила ТЗ №1–6 сохранены. Новые функции магазина не добавлялись.
+CSS-рефакторинг v7.0: оформление разделено по назначению, введены дизайн-токены и
+единые семейства элементов, все разделы адаптированы под 375/768/1440 px.
+Логика, данные и ES-модули ТЗ №7 не изменены; шесть ключей localStorage совместимы.
 
-## Запуск (локальный HTTP, как в ТЗ №3–6)
-ES-модули не работают по file://. Запусти через Live Server (`http://127.0.0.1:5500`)
-или `python -m http.server 8080`. Точка входа — `js/main.js` (`type="module"`).
-Старые script.js/admin.js НЕ подключаются (резервная копия хранится отдельно).
+## Запуск
+Live Server (`http://127.0.0.1:5500`) или `python -m http.server 8080`.
+Точка входа JS: `js/main.js` (type="module"). Точка входа CSS: `styles/main.css`.
+Старый style.css НЕ подключён (резерв в backup_v7/).
 
 ## Учебный email
-Своя почта
+student@example.com ← ЗАМЕНИ на свой.
 
-## Структура модулей (папка js)
-| Модуль | Ответственность |
-| --- | --- |
-| main.js | Точка входа: запуск, обработчики, вызов логики, передача данных в ui |
-| constants.js | Ключи, статусы, 10%, лимит, стартовые 9 товаров |
-| validators.js | Проверки строк/ID/количества/денег, форматирование |
-| storage.js | Только чтение/запись localStorage и JSON |
-| store.js | Единое состояние, загрузка, подтверждённые изменения |
-| catalog.js | Товары, категории, поиск, сортировка, архив, проверка ссылок |
-| cart.js | Корзина, количество, сумма по текущему каталогу |
-| account.js | Регистрация, вход, выход, Google, временный доступ |
-| orders.js | Создание заказа со снимком, чтение истории |
-| bank.js | Счета, проценты, переводы, погашение, оплата, факт оплаты |
-| admin.js | Допуск к изменениям, стадии обработки |
-| analytics.js | Итоги по оплаченным снимкам, рейтинг |
-| ui.js | Отрисовка DOM и сообщения (без расчётов и записи) |
+## Дерево
+index.html
+styles/ main.css tokens.css base.css layout.css components.css pages.css responsive.css utilities.css
+js/ main constants validators storage store catalog cart account orders bank admin analytics ui
+catalog.json (стартовые 9 товаров, fetch только при первом запуске)
+backup_v7/ style.css script.js admin.js (резерв, не подключены)
 
-## Порядок запуска
-main: store.loadAll() → store.ensureInitialCatalog() → обработчики один раз → renderAll().
-Импорт модуля сам не пополняет счёт и не создаёт заказ.
+## Порядок подключения CSS (styles/main.css)
+tokens → base → layout → components → pages → responsive → utilities.
+Все @import в начале файла; пути относительны styles/.
 
-## Зависимости (без циклов)
-constants/validators — ни от кого; storage → constants; store → storage/constants/validators;
-catalog → store/validators; cart → catalog/store; account → store/validators;
-orders → catalog/store; bank → orders/store; admin → catalog/orders/bank/store;
-analytics → orders/bank/catalog/store; ui → constants/validators; main → все.
-ui не вызывает операции банка/заказов и не пишет хранилище.
+## Токены (styles/tokens.css)
+Цвета: primary/bg/surface/text/border/success/danger/warning/info/accent/nav/disabled/focus/panel…
+Типографика: font-family, размеры sm/base/md/lg/h1/h2.
+Отступы: space-xs/sm/md/lg/xl. Форма: radius-xs/sm/md, container-max, shadow-card, focus-width.
+Изменение токена меняет все элементы роли (проверка С5).
 
-## Хранение (6 ключей, форматы не менялись)
-os_profile, os_cart, os_orders, os_bank, os_catalog, os_order_admin.
-Данные ТЗ №6 открываются как есть; стартовые деньги повторно не выдаются;
-повреждённый JSON не подменяется стартовыми; пустой products остаётся пустым.
-isLoggedIn/isAdmin временные, сбрасываются при перезагрузке.
+## Правила имён
+Существующие классы-роли сохранены (catalog-item, cart-item, order-card, bank-tx, stat-card,
+order-status paid/unpaid, stage-badge, error, message, hidden, active…).
+Общее правило карточки одно (групповой селектор в components.css), различия — в pages.css.
+ID, data-* и классы, используемые ui.js, не переименовывались; JS не изменялся.
 
-## Проверки
-Отчёт: 30 обязательных + 5 собственных (А1–А5) из ТЗ №6 + Р1–Р20 (рефакторинг) = 55+.
-Колонки «до/после»: номер → исходное состояние → результат до → результат после → PASS/FAIL.
+## Карта переноса селекторов (старый style.css → новый файл)
+* / body(шрифт,цвет) / h1-h3 / hr / img / :focus-visible → base.css
+body(контейнер) / section / .main-nav / .nav-meta / .filters>div / #catalog-list /
+.bank-cards / .stats-grid / .table-scroll → layout.css
+button(+hover,disabled) / .nav-btn / .admin-nav / .pay-order-btn /
+button[data-category].active / input,select / .form-group / карточки(группа) /
+.cart-item .controls / .admin-table(+row-archived) / .order-status(+unpaid) /
+.order-payment / .stage-badge / .cart-unavailable / .error / .message / .avatar → components.css
+.price / #detail-block / .details-controls / .cart-summary / #cart-total /
+#checkout-form-block / #checkout-summary / .order-header/items/total / .bank-sum /
+.bank-hint / .bank-transfers / .bank-history / #bank-tx-summary / .tx-type / .tx-meta /
+.stage-controls / .stat-card strong / #google-btn → pages.css
+медиа-пороги 768/1024/1280 и мобильные правки → responsive.css
+.hidden(!important) / input.short-input → utilities.css
+
+## Обоснованные исключения
+1) .hidden !important — согласованное служебное скрытие (иначе flex/grid покажет закрытые панели).
+2) input.short-input — побеждает порядком загрузки при равной специфичности, без !important.
+Inline-стилей нет; иных !important нет.
+
+## Доступ
+Скрытие — только визуальное; проверки входа/isAdmin остаются в JS (store/catalog/bank/admin).
