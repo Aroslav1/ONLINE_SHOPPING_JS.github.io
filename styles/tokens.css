@@ -1,0 +1,50 @@
+:root {
+    --color-primary: #0077ff;
+    --color-primary-dark: #0055cc;
+    --color-bg: #f5f5f5;
+    --color-surface: #ffffff;
+    --color-surface-alt: #f9f9f9;
+    --color-text: #222222;
+    --color-heading: #333333;
+    --color-muted: #666666;
+    --color-border: #dddddd;
+    --color-border-soft: #e0e0e0;
+    --color-success: #28a745;
+    --color-success-dark: #1e7e34;
+    --color-danger: #d9534f;
+    --color-warning: #ff9900;
+    --color-info: #17a2b8;
+    --color-accent: #6f42c1;
+    --color-accent-dark: #5a32a3;
+    --color-nav: #555555;
+    --color-nav-dark: #333333;
+    --color-disabled: #aaaaaa;
+    --color-focus: #0055cc;
+    --color-panel-bg: #f0f8ff;
+    --color-panel-border: #b8d4f0;
+    --color-highlight-bg: #ffeaa7;
+    --color-detail-bg: #e8f4ff;
+    --color-meta-bg: #eef3ff;
+    --color-meta-border: #cdd9f5;
+
+    --font-family: Arial, sans-serif;
+    --font-size-sm: 12px;
+    --font-size-base: 14px;
+    --font-size-md: 15px;
+    --font-size-lg: 18px;
+    --font-size-h2: 20px;
+    --font-size-h1: 26px;
+
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 24px;
+
+    --radius-xs: 3px;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --container-max: 1200px;
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.1);
+    --focus-width: 2px;
+}
