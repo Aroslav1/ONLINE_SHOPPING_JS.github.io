@@ -1,6 +1,18 @@
 import * as store from './store.js';
 import { parseAmount, validateName } from './validators.js';
 
+export async function fetchBaseProducts() {
+    try {
+        const response = await fetch('catalog.json');
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const base = await response.json();
+        if (!Array.isArray(base)) throw new Error('некорректный формат catalog.json');
+        return { ok: true, base };
+    } catch (err) {
+        return { ok: false, error: 'Ошибка загрузки catalog.json: ' + err.message };
+    }
+}
+
 export function findProductAny(id) {
     const cat = store.getCatalog();
     return cat ? cat.products.find(p => p.id === id) : undefined;
@@ -165,7 +177,7 @@ export function renameCategory(oldName, newNameRaw) {
     if (isDuplicateCategory(v.value, oldName)) return { ok: false, error: `Категория «${v.value}» уже существует.` };
     const result = buildNext(next => {
         next.categories = next.categories.map(c => c === oldName ? v.value : c);
-        next.products.forEach(p => { if (p.category === oldName) p.category = v.value; }); // включая архивные
+        next.products.forEach(p => { if (p.category === oldName) p.category = v.value; });
         return null;
     });
     if (!result.ok) return result;
@@ -178,7 +190,7 @@ export function deleteCategory(name) {
     const access = store.checkAdminAccess();
     if (!access.ok) return access;
     if (!store.getCatalog() || store.getErrors().catalog) return { ok: false, error: store.getErrors().catalog || 'Каталог не загружен.' };
-    const used = store.getCatalog().products.some(p => p.category === name); // включая архивные
+    const used = store.getCatalog().products.some(p => p.category === name);
     if (used) return { ok: false, error: `Категория «${name}» содержит товары (включая архивные). Удаление запрещено.` };
     const result = buildNext(next => { next.categories = next.categories.filter(c => c !== name); return null; });
     if (!result.ok) return result;
