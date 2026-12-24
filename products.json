@@ -1,4 +1,4 @@
-{"products": [
+[
         { "id": 1, "name": "Ноутбук",          "category": "Электроника", "price": 85000 },
         { "id": 2, "name": "Футболка",         "category": "Одежда",      "price": 1500  },
         { "id": 3, "name": "Чайник",           "category": "Дом",         "price": 2800  },
@@ -8,4 +8,4 @@
         { "id": 7, "name": "Наушники",         "category": "Электроника", "price": 4500  },
         { "id": 8, "name": "Джинсы",           "category": "Одежда",      "price": 3200  },
         { "id": 9, "name": "Кружка",           "category": "Дом",         "price": 650   }
-    ] }
+]
