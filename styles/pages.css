@@ -1,0 +1,80 @@
+.catalog-item .price { color: var(--color-danger); font-weight: bold; }
+
+.details-controls { margin: var(--space-md) 0; }
+
+#detail-block {
+    background: var(--color-detail-bg);
+    padding: var(--space-md);
+    border-radius: var(--radius-sm);
+    margin-top: var(--space-md);
+}
+
+.cart-summary {
+    margin-top: var(--space-lg);
+    padding: var(--space-md);
+    background: var(--color-highlight-bg);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-lg);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-lg);
+}
+
+#cart-total { color: var(--color-danger); font-size: var(--font-size-lg); }
+
+#checkout-form-block {
+    margin-top: var(--space-xl);
+    padding: var(--space-lg);
+    background: var(--color-panel-bg);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-panel-border);
+}
+
+#checkout-summary {
+    margin-bottom: var(--space-lg);
+    padding: var(--space-md);
+    background: var(--color-surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+}
+
+.order-card .order-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-sm);
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.order-card .order-items { margin: var(--space-sm) 0; padding-left: var(--space-lg); }
+.order-card .order-total { font-weight: bold; color: var(--color-danger); }
+
+.bank-card h3 { margin-top: 0; }
+.bank-sum { color: var(--color-danger); font-size: var(--font-size-lg); }
+.bank-hint { font-size: var(--font-size-sm); color: var(--color-muted); }
+
+.bank-transfers {
+    margin-top: var(--space-lg);
+    padding: var(--space-md);
+    background: var(--color-panel-bg);
+    border: 1px solid var(--color-panel-border);
+    border-radius: var(--radius-md);
+}
+
+.bank-transfers form { margin-bottom: var(--space-xs); }
+.bank-history { margin-top: var(--space-lg); }
+#bank-tx-summary { color: var(--color-nav); }
+.bank-tx .tx-type { font-weight: bold; }
+.bank-tx .tx-meta { color: var(--color-muted); font-size: var(--font-size-sm); margin-top: var(--radius-xs); }
+
+.stage-controls { margin-top: var(--space-sm); }
+
+.stat-card strong {
+    display: block;
+    font-size: var(--font-size-h2);
+    color: var(--color-danger);
+    margin-top: var(--space-xs);
+}
+
+#google-btn { margin: var(--space-md) 0; min-height: 44px; }
