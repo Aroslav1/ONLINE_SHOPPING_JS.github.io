@@ -1,0 +1,62 @@
+body {
+    max-width: var(--container-max);
+    margin: var(--space-xl) auto;
+    padding: 0 var(--space-lg);
+}
+
+section {
+    background: var(--color-surface);
+    padding: var(--space-lg);
+    border-radius: var(--radius-md);
+    margin-bottom: var(--space-lg);
+    box-shadow: var(--shadow-card);
+}
+
+.main-nav {
+    display: flex;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-lg);
+    flex-wrap: wrap;
+}
+
+.nav-meta {
+    display: flex;
+    gap: var(--space-xl);
+    flex-wrap: wrap;
+    margin: calc(-1 * var(--space-sm)) 0 var(--space-lg);
+    padding: var(--space-sm) var(--space-md);
+    background: var(--color-meta-bg);
+    border: 1px solid var(--color-meta-border);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-base);
+    color: var(--color-heading);
+}
+
+.nav-meta strong { color: var(--color-primary); }
+
+.filters > div { margin-bottom: var(--space-md); }
+
+#catalog-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+    margin: var(--space-md) 0;
+}
+
+.bank-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--space-md);
+    margin: var(--space-md) 0;
+}
+
+.table-scroll {
+    overflow-x: auto;
+    margin: var(--space-md) 0;
+}
