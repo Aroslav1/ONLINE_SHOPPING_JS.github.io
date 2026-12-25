@@ -1,10 +1,11 @@
-import { Button, FormField, Notification, EmptyState, setEmpty } from '../components/base.js';
+import { Button, FormField, Notification, EmptyState, setEmpty, setText, money } from '../components/base.js';
 import { ProductCard } from '../components/shop.js';
 
 let built = false;
 let A = null;
 
-function build(section, actions) {
+export function mount(section, actions) {
+    if (built || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'Каталог товаров';
@@ -42,13 +43,13 @@ function build(section, actions) {
     details.classList.add('details-controls');
     const h3 = document.createElement('h3');
     h3.textContent = 'Информация о товаре';
+    const detailBlock = document.createElement('div');
+    detailBlock.id = 'detail-block';
+    detailBlock.classList.add('hidden');
     details.append(h3,
         FormField({ id: 'detail-id', label: 'ID:', type: 'number' }),
         Button({ text: 'Подробнее', onClick: () => A.onShowDetail() }),
         Button({ text: 'Добавить в корзину', onClick: () => A.onAddSelected() }));
-    const detailBlock = document.createElement('div');
-    detailBlock.id = 'detail-block';
-    detailBlock.classList.add('hidden');
     section.append(h2, filters, found, list,
         EmptyState({ id: 'catalog-empty', text: 'Товары не найдены' }),
         details, Notification({ id: 'detail-error' }), detailBlock);
@@ -56,8 +57,9 @@ function build(section, actions) {
 }
 
 export function updateCategories(section, actions, categories, current) {
-    if (!built) build(section, actions);
+    mount(section, actions);
     const wrap = document.getElementById('category-buttons');
+    if (!wrap) return;
     const items = [{ key: 'all', label: 'Все товары' }].concat(categories.map(c => ({ key: c, label: c })));
     wrap.replaceChildren(...items.map(c => {
         const b = Button({ text: c.label, onClick: () => A.onSelectCategory(c.key) });
@@ -68,9 +70,10 @@ export function updateCategories(section, actions, categories, current) {
 }
 
 export function updateCatalog(section, actions, products, count, error) {
-    if (!built) build(section, actions);
-    document.getElementById('found-count').textContent = count;
+    mount(section, actions);
+    setText('found-count', count);
     const list = document.getElementById('catalog-list');
+    if (!list) return;
     if (error) {
         setEmpty('catalog-empty', false);
         const p = document.createElement('p');
@@ -86,6 +89,7 @@ export function updateCatalog(section, actions, products, count, error) {
 export function updateDetail(product, error) {
     const block = document.getElementById('detail-block');
     const err = document.getElementById('detail-error');
+    if (!block || !err) return;
     err.classList.add('hidden');
     if (error) {
         block.classList.add('hidden');
@@ -94,13 +98,11 @@ export function updateDetail(product, error) {
         return;
     }
     block.classList.remove('hidden');
-    block.replaceChildren();
     const st = document.createElement('strong');
     st.textContent = product.name;
-    block.append(st, ' • ID ' + product.id + ' • ' + product.category + ' • ');
     const pr = document.createElement('strong');
-    pr.textContent = product.price + ' ₽';
-    block.append(pr);
+    pr.textContent = money(product.price);
+    block.replaceChildren(st, ' • ID ' + product.id + ' • ' + product.category + ' • ', pr);
 }
 
 export function hideDetail() {
