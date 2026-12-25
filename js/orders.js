@@ -5,9 +5,7 @@ import { PAYMENT_METHODS, ORDER_STATUS } from './constants.js';
 
 export function getOrders() { return store.getOrders(); }
 
-export function findOrder(id) {
-    return store.getOrders().find(o => o.id === id);
-}
+export function findOrder(id) { return store.getOrders().find(o => o.id === id); }
 
 export function getUserOrders(email) {
     return store.getOrders().filter(o => o.userEmail === email).sort((a, b) => b.id - a.id);
