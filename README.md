@@ -7,7 +7,7 @@
 Live Server / python -m http.server. Точка входа JS: js/main.js (type="module"); CSS: styles/main.css.
 
 ## Учебный email
-student@example.com ← ЗАМЕНИ на свой.
+Свой
 
 ## Дерево
 index.html (оболочка: header/main/footer контейнеры)
