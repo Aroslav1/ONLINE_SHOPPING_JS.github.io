@@ -1,4 +1,47 @@
-# Online Shopping v8.0 — ТЗ №8 (CSS Refactoring & Design System)
+# Online Shopping v9.0 — ТЗ №9 (Component-Based Architecture)
+
+Интерфейс собран из переиспользуемых функций-компонентов (js/components + js/pages).
+Логика ТЗ1–6, ES-модули ТЗ7 и дизайн-система ТЗ8 сохранены; шесть ключей совместимы.
+
+## Запуск
+Live Server / python -m http.server. Точка входа JS: js/main.js (type="module"); CSS: styles/main.css.
+
+## Учебный email
+student@example.com ← ЗАМЕНИ на свой.
+
+## Дерево
+index.html (оболочка: header/main/footer контейнеры)
+styles/ (ТЗ8, без изменений + варианты кнопок)
+js/ main.js ui.js components/{base,shop,bank-admin,shell}.js pages/{catalog,cart,account,orders,bank,admin,analytics}.js
+    constants validators storage store catalog cart account orders bank admin analytics (без изменений)
+catalog.json (fetch только при первом запуске)
+
+## Направление зависимостей
+main → ui → pages → components → (base/constants/validators). Компоненты и pages не импортируют main и модули записи данных. Функциональные модули не импортируют UI. Циклов нет.
+
+## Контракты компонентов (данные → результат / действие)
+Button{text,variant,type,disabled,onClick}→кнопка; catalog,cart,forms,admin,bank,nav.
+StatusBadge{text,kind}→метка; orders,admin,cart(архив).
+Notification{id,type,text}→сообщение; ошибки форм/банка/админки + глобальный toast.
+EmptyState{id,text}→пустое состояние; catalog,cart,history,bank,admin,analytics.
+FormField{id,label,type,value,...}→поле с подписью; account,checkout,bank,admin.
+ProductCard(p,onAdd)→карточка+кнопка, передаёт productId; catalog.
+CartItem({item,product},{onPlus,onMinus,onRemove})→строка корзины; cart.
+CartSummary(totals,{onClear,onCheckout})→итоги+кнопки; cart.
+OrderCard(vm,{onPay,onStageApply,admin})→карточка заказа; history и admin-orders.
+BankAccountCard{title,lines,form,hint}→карточка счёта; Debit и Credit.
+TransactionRow(tx)→строка истории; bank.
+AdminProductRow(p,{onEdit,onArchive,onRestore,onDelete})→строка таблицы; admin.
+MetricCard{id,label,value}→показатель; analytics (8 штук).
+Header/Navigation/Footer→оболочка; один экземпляр.
+
+## Правила обновления
+Постоянные контейнеры и навигация: слушатели один раз (ui.init / build). Новые узлы: слушатели при создании.
+Списки обновляются replaceChildren(); формы не пересоздаются при render (фокус и ввод сохраняются).
+Пользовательские строки выводятся textContent (К15). Два вызова компонента = два независимых узла (К5/К6).
+
+## Обоснованные исключения
+.hidden !important (служебное скрытие, ТЗ8). Подтверждение удаления — window.confirm (ТЗ5).# Online Shopping v8.0 — ТЗ №8 (CSS Refactoring & Design System)
 
 CSS-рефакторинг v7.0: оформление разделено по назначению, введены дизайн-токены и
 единые семейства элементов, все разделы адаптированы под 375/768/1440 px.
