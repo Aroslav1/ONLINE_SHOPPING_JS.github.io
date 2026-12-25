@@ -65,7 +65,7 @@ export function FormField({ id, label, type = 'text', value = '', placeholder = 
     const wrap = document.createElement('div');
     wrap.classList.add('form-group');
     const lab = document.createElement('label');
-    lab.textContent = label + ' ';
+    lab.textContent = label ? label + ' ' : '';
     const input = document.createElement('input');
     input.type = type;
     input.id = id;
@@ -93,6 +93,7 @@ export function SelectField({ id, label = null, options = [], value = null }) {
 }
 
 export function fillSelect(sel, options, value = null) {
+    if (!sel) return;
     const prev = value !== null ? value : sel.value;
     sel.replaceChildren(...options.map(o => {
         const opt = document.createElement('option');
@@ -101,6 +102,16 @@ export function fillSelect(sel, options, value = null) {
         return opt;
     }));
     if (prev && options.some(o => (o.value !== undefined ? o.value : o) === prev)) sel.value = prev;
+}
+
+export function val(id, fallback = '') {
+    const el = document.getElementById(id);
+    return el ? el.value : fallback;
+}
+
+export function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
 }
 
 export function money(n) { return formatPrice(n) + ' ₽'; }
