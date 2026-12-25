@@ -1,4 +1,4 @@
-import { Button, FormField, Notification, EmptyState, setEmpty, setNotification, clearNotification, money } from '../components/base.js';
+import { Button, FormField, Notification, EmptyState, setEmpty, setNotification, clearNotification, setText, money } from '../components/base.js';
 import { BankAccountCard, TransactionRow } from '../components/bank-admin.js';
 
 let built = false;
@@ -13,7 +13,8 @@ function opForm(id, inputId, label, onSubmit) {
     return form;
 }
 
-function build(section, actions) {
+export function mount(section, actions) {
+    if (built || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'Банк — учебные счета';
@@ -21,7 +22,9 @@ function build(section, actions) {
     guest.id = 'bank-guest-block';
     const gp = document.createElement('p');
     gp.textContent = 'Банковские операции доступны только после учебного входа.';
-    guest.append(gp, Button({ text: 'Перейти ко входу', onClick: () => A.onBankLogin() }));
+    const loginBtn = Button({ text: 'Перейти ко входу', onClick: () => A.onBankLogin() });
+    loginBtn.id = 'bank-login-btn';
+    guest.append(gp, loginBtn);
     const content = document.createElement('div');
     content.id = 'bank-content';
     content.classList.add('hidden');
@@ -71,28 +74,34 @@ function build(section, actions) {
 }
 
 export function updateBank(section, actions, vm) {
-    if (!built) build(section, actions);
+    mount(section, actions);
     clearNotification('bank-error-block');
-    document.getElementById('bank-guest-block').classList.toggle('hidden', vm.loggedIn);
-    if (!vm.loggedIn) { document.getElementById('bank-content').classList.add('hidden'); return; }
+    const guest = document.getElementById('bank-guest-block');
+    const content = document.getElementById('bank-content');
+    if (guest) guest.classList.toggle('hidden', vm.loggedIn);
+    if (!content) return;
+    if (!vm.loggedIn) { content.classList.add('hidden'); return; }
     if (vm.error) {
-        document.getElementById('bank-content').classList.add('hidden');
+        content.classList.add('hidden');
         setNotification('bank-error-block', vm.error);
         return;
     }
-    document.getElementById('bank-content').classList.remove('hidden');
-    document.getElementById('bank-owner-email').textContent = vm.bank.userEmail;
-    document.getElementById('bank-debit-balance').textContent = money(vm.bank.debitBalance);
-    document.getElementById('bank-credit-limit').textContent = money(vm.bank.creditLimit);
-    document.getElementById('bank-credit-debt').textContent = money(vm.bank.creditDebt);
-    document.getElementById('bank-credit-available').textContent = money(vm.available);
+    content.classList.remove('hidden');
+    setText('bank-owner-email', vm.bank.userEmail);
+    setText('bank-debit-balance', money(vm.bank.debitBalance));
+    setText('bank-credit-limit', money(vm.bank.creditLimit));
+    setText('bank-credit-debt', money(vm.bank.creditDebt));
+    setText('bank-credit-available', money(vm.available));
     const txs = vm.transactions.slice().sort((a, b) => b.id - a.id);
     setEmpty('bank-tx-empty', txs.length === 0);
     const summary = document.getElementById('bank-tx-summary');
-    if (txs.length === 0) summary.classList.add('hidden');
-    else {
-        summary.classList.remove('hidden');
-        summary.textContent = 'Всего операций: ' + txs.length + ' • Проценты всего: ' + money(txs.reduce((s, t) => s + t.interest, 0));
+    if (summary) {
+        if (txs.length === 0) summary.classList.add('hidden');
+        else {
+            summary.classList.remove('hidden');
+            summary.textContent = 'Всего операций: ' + txs.length + ' • Проценты всего: ' + money(txs.reduce((s, t) => s + t.interest, 0));
+        }
     }
-    document.getElementById('bank-tx-list').replaceChildren(...txs.map(TransactionRow));
+    const list = document.getElementById('bank-tx-list');
+    if (list) list.replaceChildren(...txs.map(TransactionRow));
 }
