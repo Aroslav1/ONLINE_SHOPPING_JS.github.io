@@ -10,12 +10,7 @@ const data = {
     orderAdmin: []
 };
 
-const errors = {
-    catalog: null,
-    orders: null,
-    bank: null,
-    orderAdmin: null
-};
+const errors = { catalog: null, orders: null, bank: null, orderAdmin: null };
 
 const session = {
     isLoggedIn: false,
@@ -40,9 +35,7 @@ export function isLoggedIn() { return session.isLoggedIn; }
 export function isAdmin() { return session.isAdmin; }
 
 export function checkLoginAccess() {
-    if (!session.isLoggedIn || !data.profile) {
-        return { ok: false, error: 'Действие доступно только после учебного входа.' };
-    }
+    if (!session.isLoggedIn || !data.profile) return { ok: false, error: 'Действие доступно только после учебного входа.' };
     return { ok: true };
 }
 
@@ -194,9 +187,7 @@ export function ensureInitialCatalog(baseProducts) {
         return;
     }
     const initial = {
-        products: baseProducts.map(p => ({
-            id: p.id, name: p.name, category: p.category, price: p.price, isArchived: false
-        })),
+        products: baseProducts.map(p => ({ id: p.id, name: p.name, category: p.category, price: p.price, isArchived: false })),
         categories: CATALOG_DEFAULT_CATEGORIES.slice(),
         nextProductId: baseProducts.reduce((max, p) => Math.max(max, p.id), 0) + 1
     };
