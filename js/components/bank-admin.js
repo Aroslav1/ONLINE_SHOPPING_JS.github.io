@@ -33,7 +33,7 @@ export function TransactionRow(t) {
     const head = document.createElement('span');
     head.classList.add('tx-type');
     head.textContent = '№' + t.id + ' ' + t.type;
-    row.append(head, ' — ' + TX_LABELS[t.type], document.createElement('br'));
+    row.append(head, ' — ' + (TX_LABELS[t.type] || t.type), document.createElement('br'));
     const sum = document.createElement('strong');
     sum.textContent = money(t.amount);
     row.append('Сумма: ', sum, ' • Проценты: ' + money(t.interest));
