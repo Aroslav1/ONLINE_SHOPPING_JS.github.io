@@ -4,7 +4,8 @@ import { OrderCard } from '../components/shop.js';
 let built = false;
 let A = null;
 
-function build(section, actions) {
+export function mount(section, actions) {
+    if (built || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'История заказов';
@@ -15,18 +16,18 @@ function build(section, actions) {
 }
 
 export function updateHistory(section, actions, list, loggedIn) {
-    if (!built) build(section, actions);
+    mount(section, actions);
     const el = document.getElementById('history-list');
     if (!loggedIn) {
         setEmpty('history-empty', true, 'Войдите, чтобы просмотреть историю.');
-        el.replaceChildren();
+        if (el) el.replaceChildren();
         return;
     }
     if (list.length === 0) {
         setEmpty('history-empty', true, 'У вас пока нет заказов');
-        el.replaceChildren();
+        if (el) el.replaceChildren();
         return;
     }
     setEmpty('history-empty', false);
-    el.replaceChildren(...list.map(vm => OrderCard(vm, { onPay: A.onPayOrder })));
+    if (el) el.replaceChildren(...list.map(vm => OrderCard(vm, { onPay: A.onPayOrder })));
 }
