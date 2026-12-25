@@ -25,7 +25,7 @@ export function Navigation(onNav) {
 }
 
 export function Header(onNav) {
-    const header = document.createElement('div');
+    const wrap = document.createElement('div');
     const h1 = document.createElement('h1');
     h1.textContent = 'Online Shopping v9.0';
     const meta = document.createElement('div');
@@ -43,8 +43,8 @@ export function Header(onNav) {
     cb.textContent = '0';
     c.append(cb, ' шт.');
     meta.append(u, c);
-    header.append(h1, Navigation(onNav), meta);
-    return header;
+    wrap.append(h1, Navigation(onNav), meta);
+    return wrap;
 }
 
 export function Footer() {
