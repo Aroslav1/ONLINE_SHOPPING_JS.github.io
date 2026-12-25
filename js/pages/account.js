@@ -1,9 +1,10 @@
-import { Button, FormField, Notification, EmptyState, setEmpty } from '../components/base.js';
+import { Button, FormField, Notification, EmptyState, setEmpty, setText } from '../components/base.js';
 
 let built = false;
 let A = null;
 
-function build(section, actions) {
+export function mount(section, actions) {
+    if (built || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'Личный кабинет';
@@ -48,27 +49,31 @@ function build(section, actions) {
         return p;
     };
     const bankBtn = Button({ text: 'Банк', onClick: () => A.onAccountBank() });
+    bankBtn.id = 'account-bank-btn';
     const adminBtn = Button({ text: 'Режим администратора', onClick: () => A.onToggleAdmin() });
     adminBtn.id = 'admin-mode-btn';
     const logoutBtn = Button({ text: 'Выйти', variant: 'secondary', onClick: () => A.onLogout() });
     logoutBtn.id = 'logout-btn';
     user.append(avatar, mk('Имя', 'account-name'), mk('Email', 'account-email'), mk('Заказов', 'account-orders-count'),
-        EmptyState({ id: 'account-no-orders', text: 'У вас пока нет заказов' }),
-        bankBtn, adminBtn, logoutBtn);
+        EmptyState({ id: 'account-no-orders', text: 'У вас пока нет заказов' }), bankBtn, adminBtn, logoutBtn);
     section.append(h2, guest, user);
     built = true;
 }
 
 export function updateAccount(section, actions, vm) {
-    if (!built) build(section, actions);
-    document.getElementById('guest-block').classList.toggle('hidden', vm.loggedIn);
-    document.getElementById('user-block').classList.toggle('hidden', !vm.loggedIn);
+    mount(section, actions);
+    const g = document.getElementById('guest-block');
+    const u = document.getElementById('user-block');
+    if (g) g.classList.toggle('hidden', vm.loggedIn);
+    if (u) u.classList.toggle('hidden', !vm.loggedIn);
     if (!vm.loggedIn) return;
-    document.getElementById('account-name').textContent = vm.profile.name;
-    document.getElementById('account-email').textContent = vm.profile.email;
+    setText('account-name', vm.profile.name);
+    setText('account-email', vm.profile.email);
     const avatar = document.getElementById('account-avatar');
-    if (vm.profile.picture) { avatar.src = vm.profile.picture; avatar.classList.remove('hidden'); }
-    else { avatar.removeAttribute('src'); avatar.classList.add('hidden'); }
-    document.getElementById('account-orders-count').textContent = vm.ordersCount;
+    if (avatar) {
+        if (vm.profile.picture) { avatar.src = vm.profile.picture; avatar.classList.remove('hidden'); }
+        else { avatar.removeAttribute('src'); avatar.classList.add('hidden'); }
+    }
+    setText('account-orders-count', vm.ordersCount);
     setEmpty('account-no-orders', vm.ordersCount === 0);
 }
