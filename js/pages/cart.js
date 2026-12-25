@@ -1,10 +1,11 @@
-import { Button, FormField, Notification, EmptyState, setEmpty, money } from '../components/base.js';
+import { Button, FormField, Notification, EmptyState, setEmpty, setText, val, money } from '../components/base.js';
 import { CartItem, CartSummary } from '../components/shop.js';
 
 let built = false;
 let A = null;
 
-function build(section, actions) {
+export function mount(section, actions) {
+    if (built || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'Корзина';
@@ -53,13 +54,13 @@ function build(section, actions) {
 }
 
 export function updateCart(section, actions, items, totals) {
-    if (!built) build(section, actions);
+    mount(section, actions);
     const list = document.getElementById('cart-list');
     setEmpty('cart-empty', items.length === 0);
-    list.replaceChildren(...items.map(it => CartItem(it, { onPlus: A.onCartPlus, onMinus: A.onCartMinus, onRemove: A.onCartRemove })));
-    document.getElementById('cart-positions').textContent = totals.positions;
-    document.getElementById('cart-units').textContent = totals.units;
-    document.getElementById('cart-total').textContent = money(totals.total);
+    if (list) list.replaceChildren(...items.map(it => CartItem(it, { onPlus: A.onCartPlus, onMinus: A.onCartMinus, onRemove: A.onCartRemove })));
+    setText('cart-positions', totals.positions);
+    setText('cart-units', totals.units);
+    setText('cart-total', money(totals.total));
 }
 
 export function updateCheckoutSummary(items, total) {
@@ -84,9 +85,5 @@ export function setCheckoutName(name) { const i = document.getElementById('check
 export function resetCheckoutForm() { const f = document.getElementById('checkout-form'); if (f) f.reset(); }
 export function getCheckoutInput() {
     const checked = document.querySelector('#checkout-form input[name="payment"]:checked');
-    return {
-        recipientName: (document.getElementById('checkout-name') || {}).value || '',
-        address: (document.getElementById('checkout-address') || {}).value || '',
-        paymentMethod: checked ? checked.value : null
-    };
+    return { recipientName: val('checkout-name'), address: val('checkout-address'), paymentMethod: checked ? checked.value : null };
 }
