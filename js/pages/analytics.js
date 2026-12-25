@@ -4,7 +4,8 @@ import { formatMoney2 } from '../validators.js';
 
 let built = false;
 
-function build(section) {
+export function mount(section) {
+    if (built || !section) return;
     const h2 = document.createElement('h2');
     h2.textContent = 'Админ • Аналитика (за всё время)';
     const content = document.createElement('div');
@@ -25,9 +26,10 @@ function build(section) {
 }
 
 export function updateAnalytics(section, result) {
-    if (!built) build(section);
+    mount(section);
     clearNotification('analytics-error');
     const content = document.getElementById('analytics-content');
+    if (!content) return;
     if (!result.ok) {
         content.classList.add('hidden');
         setNotification('analytics-error', 'Аналитика недоступна: ' + result.error);
@@ -35,7 +37,8 @@ export function updateAnalytics(section, result) {
     }
     content.classList.remove('hidden');
     const a = result;
-    document.getElementById('stats-grid').replaceChildren(
+    const grid = document.getElementById('stats-grid');
+    if (grid) grid.replaceChildren(
         MetricCard({ id: 'stat-active', label: 'Активные товары', value: a.active }),
         MetricCard({ id: 'stat-archived', label: 'Архивные товары', value: a.archived }),
         MetricCard({ id: 'stat-total', label: 'Всего заказов', value: a.totalOrders }),
@@ -46,17 +49,16 @@ export function updateAnalytics(section, result) {
         MetricCard({ id: 'stat-units', label: 'Продано единиц', value: a.units })
     );
     const top = document.getElementById('analytics-top');
-    if (a.paidCount === 0) { setEmpty('analytics-no-sales', true); top.replaceChildren(); return; }
+    if (a.paidCount === 0) { setEmpty('analytics-no-sales', true); if (top) top.replaceChildren(); return; }
     setEmpty('analytics-no-sales', false);
-    top.replaceChildren(...a.top.map((t, idx) => {
+    if (top) top.replaceChildren(...a.top.map((t, idx) => {
         const div = document.createElement('div');
         div.classList.add('top-item');
         const st = document.createElement('strong');
         st.textContent = (idx + 1) + '. ID ' + t.id;
-        div.append(st, ' — ' + t.name + ' • продано: ');
         const q = document.createElement('strong');
         q.textContent = t.qty + ' шт.';
-        div.append(q);
+        div.append(st, ' — ' + t.name + ' • продано: ', q);
         return div;
     }));
 }
