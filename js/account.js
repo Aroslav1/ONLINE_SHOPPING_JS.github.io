@@ -26,18 +26,15 @@ export function login(emailRaw) {
 
 export function logout() {
     const profile = store.getProfile();
-    if (profile && profile.authProvider === 'google' &&
-        window.google && google.accounts && google.accounts.id) {
+    if (profile && profile.authProvider === 'google' && window.google && google.accounts && google.accounts.id) {
         google.accounts.id.disableAutoSelect();
     }
-    store.resetSessionAccess(); // сбрасывает isLoggedIn и isAdmin
+    store.resetSessionAccess();
     return { ok: true };
 }
 
 export function toggleAdmin() {
-    if (!store.isLoggedIn() || !store.getProfile()) {
-        return { ok: false, error: 'Админ-режим доступен только после учебного входа.' };
-    }
+    if (!store.isLoggedIn() || !store.getProfile()) return { ok: false, error: 'Админ-режим доступен только после учебного входа.' };
     store.setAdmin(!store.isAdmin());
     return { ok: true, isAdmin: store.isAdmin() };
 }
@@ -57,7 +54,6 @@ export function initGoogle(onLogin, onError) {
         try {
             if (!response || !response.credential) throw new Error('Google не вернул ID-токен.');
             const payload = decodeJwtPayload(response.credential);
-            // Учебный frontend без backend: подпись токена обязан проверять сервер!
             const validIssuer = payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com';
             if (!validIssuer) throw new Error('Неверный издатель токена.');
             if (payload.aud !== GOOGLE_CLIENT_ID) throw new Error('Токен выдан для другого приложения.');
@@ -91,16 +87,8 @@ export function initGoogle(onLogin, onError) {
         if (window.google && google.accounts && google.accounts.id) {
             clearInterval(timer);
             try {
-                google.accounts.id.initialize({
-                    client_id: GOOGLE_CLIENT_ID,
-                    callback: handleCredential,
-                    auto_select: false,
-                    cancel_on_tap_outside: true
-                });
-                google.accounts.id.renderButton(btnEl, {
-                    type: 'standard', theme: 'outline', size: 'large', text: 'signin_with',
-                    shape: 'rectangular', logo_alignment: 'left', width: 260, locale: 'ru'
-                });
+                google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredential, auto_select: false, cancel_on_tap_outside: true });
+                google.accounts.id.renderButton(btnEl, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'rectangular', logo_alignment: 'left', width: 260, locale: 'ru' });
             } catch (err) {
                 onError('Не удалось инициализировать Google Sign-In: ' + err.message);
             }
