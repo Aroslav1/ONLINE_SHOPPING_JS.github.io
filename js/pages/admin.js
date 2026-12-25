@@ -1,4 +1,4 @@
-import { Button, FormField, SelectField, Notification, EmptyState, setEmpty, setNotification, clearNotification, fillSelect } from '../components/base.js';
+import { Button, FormField, SelectField, Notification, EmptyState, setEmpty, setNotification, clearNotification, fillSelect, setText, val } from '../components/base.js';
 import { AdminProductRow } from '../components/bank-admin.js';
 import { OrderCard } from '../components/shop.js';
 import { FULFILLMENT_STAGES, FULFILLMENT_LABELS } from '../constants.js';
@@ -6,7 +6,8 @@ import { FULFILLMENT_STAGES, FULFILLMENT_LABELS } from '../constants.js';
 let builtP = false, builtC = false, builtO = false;
 let A = null;
 
-function buildProducts(section, actions) {
+export function mountProducts(section, actions) {
+    if (builtP || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'Админ • Товары';
@@ -44,7 +45,7 @@ function buildProducts(section, actions) {
     eform.id = 'product-edit-form';
     eform.noValidate = true;
     eform.append(FormField({ id: 'edit-id', label: 'ID:', inputmode: 'numeric', className: 'short-input' }),
-        Button({ text: 'Выбрать', onClick: () => A.onEditLoad(document.getElementById('edit-id').value) }),
+        Button({ text: 'Выбрать', onClick: () => A.onEditLoad(val('edit-id')) }),
         FormField({ id: 'edit-name', label: '', placeholder: 'Название' }).querySelector('input'),
         SelectField({ id: 'edit-category' }),
         FormField({ id: 'edit-price', label: '', inputmode: 'numeric', placeholder: 'Цена, ₽' }).querySelector('input'),
@@ -58,45 +59,40 @@ function buildProducts(section, actions) {
 }
 
 export function updateProducts(section, actions, vm) {
-    if (!builtP) buildProducts(section, actions);
+    mountProducts(section, actions);
     clearNotification('admin-products-error');
+    const tbody = document.getElementById('admin-products-tbody');
     if (vm.error) {
         setNotification('admin-products-error', vm.error);
-        document.getElementById('admin-active-count').textContent = '—';
-        document.getElementById('admin-archived-count').textContent = '—';
-        document.getElementById('admin-next-id').textContent = '—';
-        document.getElementById('admin-products-tbody').replaceChildren();
+        setText('admin-active-count', '—');
+        setText('admin-archived-count', '—');
+        setText('admin-next-id', '—');
+        if (tbody) tbody.replaceChildren();
         return;
     }
-    document.getElementById('admin-active-count').textContent = vm.active;
-    document.getElementById('admin-archived-count').textContent = vm.archived;
-    document.getElementById('admin-next-id').textContent = vm.nextProductId;
-    document.getElementById('admin-products-tbody').replaceChildren(...vm.products.map(p => AdminProductRow(p, {
+    setText('admin-active-count', vm.active);
+    setText('admin-archived-count', vm.archived);
+    setText('admin-next-id', vm.nextProductId);
+    if (tbody) tbody.replaceChildren(...vm.products.map(p => AdminProductRow(p, {
         onEdit: A.onEditLoad, onArchive: id => A.onArchive(id, true), onRestore: id => A.onArchive(id, false), onDelete: A.onDeleteProduct
     })));
     fillSelect(document.getElementById('create-category'), vm.categories);
     fillSelect(document.getElementById('edit-category'), vm.categories);
-    fillSelect(document.getElementById('rename-old-category'), vm.categories);
 }
 
 export function fillEditForm(p) {
-    document.getElementById('edit-id').value = p.id;
-    document.getElementById('edit-name').value = p.name;
-    document.getElementById('edit-category').value = p.category;
-    document.getElementById('edit-price').value = p.price;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    set('edit-id', p.id); set('edit-name', p.name); set('edit-category', p.category); set('edit-price', p.price);
 }
 
 export function getProductFormInput(prefix) {
-    return {
-        name: document.getElementById(prefix + '-name').value,
-        category: document.getElementById(prefix + '-category').value,
-        price: document.getElementById(prefix + '-price').value
-    };
+    return { name: val(prefix + '-name'), category: val(prefix + '-category'), price: val(prefix + '-price') };
 }
-export function getEditId() { return document.getElementById('edit-id').value; }
+export function getEditId() { return val('edit-id'); }
 export function resetForm(id) { const f = document.getElementById(id); if (f) f.reset(); }
 
-function buildCategories(section, actions) {
+export function mountCategories(section, actions) {
+    if (builtC || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'Админ • Категории';
@@ -124,11 +120,11 @@ function buildCategories(section, actions) {
 }
 
 export function updateCategories(section, actions, vm) {
-    if (!builtC) buildCategories(section, actions);
+    mountCategories(section, actions);
     clearNotification('admin-categories-error');
     const list = document.getElementById('admin-categories-list');
-    if (vm.error) { setNotification('admin-categories-error', vm.error); list.replaceChildren(); return; }
-    list.replaceChildren(...vm.categories.map(({ name, count }) => {
+    if (vm.error) { setNotification('admin-categories-error', vm.error); if (list) list.replaceChildren(); return; }
+    if (list) list.replaceChildren(...vm.categories.map(({ name, count }) => {
         const row = document.createElement('div');
         row.classList.add('category-row');
         const span = document.createElement('span');
@@ -141,10 +137,11 @@ export function updateCategories(section, actions, vm) {
     fillSelect(document.getElementById('rename-old-category'), vm.categories.map(c => c.name));
 }
 
-export function getCategoryAddInput() { return document.getElementById('category-add-name').value; }
-export function getCategoryRenameInput() { return { oldName: document.getElementById('rename-old-category').value, newName: document.getElementById('rename-new-name').value }; }
+export function getCategoryAddInput() { return val('category-add-name'); }
+export function getCategoryRenameInput() { return { oldName: val('rename-old-category'), newName: val('rename-new-name') }; }
 
-function buildOrders(section, actions) {
+export function mountOrders(section, actions) {
+    if (builtO || !section) return;
     A = actions;
     const h2 = document.createElement('h2');
     h2.textContent = 'Админ • Заказы';
@@ -165,15 +162,15 @@ function buildOrders(section, actions) {
 }
 
 export function updateOrders(section, actions, vm) {
-    if (!builtO) buildOrders(section, actions);
+    mountOrders(section, actions);
     clearNotification('admin-orders-error');
     const list = document.getElementById('admin-orders-list');
-    if (vm.error) { setNotification('admin-orders-error', vm.error); setEmpty('admin-orders-empty', false); list.replaceChildren(); return; }
+    if (vm.error) { setNotification('admin-orders-error', vm.error); setEmpty('admin-orders-empty', false); if (list) list.replaceChildren(); return; }
     if (vm.warning) setNotification('admin-orders-error', vm.warning);
-    if (vm.orders.length === 0) { setEmpty('admin-orders-empty', true); list.replaceChildren(); return; }
+    if (vm.orders.length === 0) { setEmpty('admin-orders-empty', true); if (list) list.replaceChildren(); return; }
     setEmpty('admin-orders-empty', false);
-    list.replaceChildren(...vm.orders.map(o => OrderCard(o, { onStageApply: A.onStageApply, admin: true, stages: FULFILLMENT_STAGES, stageLabels: FULFILLMENT_LABELS })));
+    if (list) list.replaceChildren(...vm.orders.map(o => OrderCard(o, { onStageApply: A.onStageApply, admin: true, stages: FULFILLMENT_STAGES, stageLabels: FULFILLMENT_LABELS })));
 }
 
-export function getAdminOrderFilters() { return { payment: document.getElementById('admin-orders-payment-filter').value, stage: document.getElementById('admin-orders-stage-filter').value }; }
+export function getAdminOrderFilters() { return { payment: val('admin-orders-payment-filter', 'all'), stage: val('admin-orders-stage-filter', 'all') }; }
 export function getStageSelect(id) { const s = document.getElementById('stage-select-' + id); return s ? s.value : null; }
