@@ -11,27 +11,45 @@ import * as analyticsPage from './pages/analytics.js';
 let actions = null;
 let messageTimer = null;
 
+const sec = id => document.getElementById(id);
+
 export function init(a) {
     actions = a;
     document.getElementById('app-header').replaceChildren(Header(actions.onNav));
     document.getElementById('app-footer').replaceChildren(Footer());
     document.getElementById('app-messages').replaceChildren(Notification({ id: 'message', type: 'toast' }));
+    catalogPage.mount(sec('section-catalog'), actions);
+    cartPage.mount(sec('section-cart'), actions);
+    accountPage.mount(sec('section-account'), actions);
+    ordersPage.mount(sec('section-history'), actions);
+    bankPage.mount(sec('section-bank'), actions);
+    adminPage.mountProducts(sec('section-admin-products'), actions);
+    adminPage.mountCategories(sec('section-admin-categories'), actions);
+    adminPage.mountOrders(sec('section-admin-orders'), actions);
+    analyticsPage.mount(sec('section-admin-analytics'));
 }
 
 export function switchSection(sectionId) {
     document.querySelectorAll('#app-main > section').forEach(s => s.classList.add('hidden'));
     document.querySelectorAll('.main-nav .nav-btn').forEach(b => b.classList.remove('active'));
-    const s = document.getElementById(sectionId);
+    const s = sec(sectionId);
     if (s) s.classList.remove('hidden');
 }
 
-export function setNavActive(navId) { const b = document.getElementById(navId); if (b) b.classList.add('active'); }
-export function renderNavMeta(name, units) { document.getElementById('nav-user').textContent = name; document.getElementById('cart-badge').textContent = units; }
+export function setNavActive(navId) { const b = sec(navId); if (b) b.classList.add('active'); }
+
+export function renderNavMeta(name, units) {
+    const u = sec('nav-user'); const c = sec('cart-badge');
+    if (u) u.textContent = name;
+    if (c) c.textContent = units;
+}
+
 export function setAdminNavVisible(v) { document.querySelectorAll('.admin-nav').forEach(b => b.classList.toggle('hidden', !v)); }
-export function setAdminModeButton(isAdmin) { const b = document.getElementById('admin-mode-btn'); if (b) b.textContent = isAdmin ? 'Выключить админ-режим' : 'Режим администратора'; }
+export function setAdminModeButton(isAdmin) { const b = sec('admin-mode-btn'); if (b) b.textContent = isAdmin ? 'Выключить админ-режим' : 'Режим администратора'; }
 
 export function showMessage(text) {
-    const el = document.getElementById('message');
+    const el = sec('message');
+    if (!el) return;
     el.textContent = text;
     el.classList.remove('hidden');
     clearTimeout(messageTimer);
@@ -39,8 +57,6 @@ export function showMessage(text) {
 }
 export function showFormError(id, text) { setNotification(id, text); }
 export function hideError(id) { clearNotification(id); }
-
-const sec = id => document.getElementById(id);
 
 export function renderCategoryButtons(categories, current) { catalogPage.updateCategories(sec('section-catalog'), actions, categories, current); }
 export function renderCatalog(products, count, error) { catalogPage.updateCatalog(sec('section-catalog'), actions, products, count, error); }
