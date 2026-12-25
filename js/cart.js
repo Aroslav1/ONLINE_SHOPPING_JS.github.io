@@ -40,9 +40,7 @@ export function changeQuantity(productId, delta) {
     const item = cart.find(i => i.productId === productId);
     if (!item) return { ok: false, error: 'Позиция отсутствует в корзине.' };
     const product = findProductAny(productId);
-    if (delta > 0 && (!product || product.isArchived)) {
-        return { ok: false, error: 'Товар недоступен (архив). Увеличение количества запрещено.' };
-    }
+    if (delta > 0 && (!product || product.isArchived)) return { ok: false, error: 'Товар недоступен (архив). Увеличение количества запрещено.' };
     item.quantity += delta;
     if (item.quantity <= 0) return removeFromCart(productId);
     const s = store.setCart(cart);
