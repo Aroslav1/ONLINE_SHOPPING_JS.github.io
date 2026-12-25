@@ -30,12 +30,8 @@ export function applyStage(orderId, target) {
     if (target === current) return { ok: false, error: `Заказ уже в стадии ${current}.` };
     const allowedNext = FULFILLMENT_FLOW[current];
     if (allowedNext === null) return { ok: false, error: 'Заказ завершён (COMPLETED). Дальнейшие и обратные переходы запрещены.' };
-    if (target !== allowedNext) {
-        return { ok: false, error: `Переход ${current} → ${target} запрещён. Разрешён только ${current} → ${allowedNext}. Обратные переходы и пропуск стадий запрещены.` };
-    }
-    if (target === 'PROCESSING' && !isOrderPaid(order)) {
-        return { ok: false, error: 'Заказ не оплачен (DEMO_CREATED). Стадия PROCESSING доступна только после оплаты.' };
-    }
+    if (target !== allowedNext) return { ok: false, error: `Переход ${current} → ${target} запрещён. Разрешён только ${current} → ${allowedNext}. Обратные переходы и пропуск стадий запрещены.` };
+    if (target === 'PROCESSING' && !isOrderPaid(order)) return { ok: false, error: 'Заказ не оплачен (DEMO_CREATED). Стадия PROCESSING доступна только после оплаты.' };
     const next = store.getOrderAdmin().map(r => ({ ...r }));
     const rec = next.find(r => r.orderId === orderId);
     if (rec) rec.fulfillmentStatus = target;
