@@ -1,10 +1,7 @@
 import * as store from './store.js';
 import { findOrder } from './orders.js';
 import { parseAmount } from './validators.js';
-import {
-    TX_TYPES, PAYMENT_METHODS, ORDER_STATUS,
-    BANK_START_DEBIT, BANK_CREDIT_LIMIT, CREDIT_INTEREST_RATE
-} from './constants.js';
+import { TX_TYPES, PAYMENT_METHODS, ORDER_STATUS, BANK_START_DEBIT, BANK_CREDIT_LIMIT, CREDIT_INTEREST_RATE } from './constants.js';
 
 export function getBank() { return store.getBank(); }
 export function getBankError() { return store.getErrors().bank; }
@@ -48,9 +45,7 @@ function checkBankAccess() {
     if (err) return { ok: false, error: err };
     const bank = store.getBank();
     if (!bank) return { ok: false, error: 'Учебные счета не инициализированы. Выйдите и войдите снова.' };
-    if (bank.userEmail !== store.getProfile().email) {
-        return { ok: false, error: 'Счета принадлежат другому профилю (' + bank.userEmail + '). Операции недоступны.' };
-    }
+    if (bank.userEmail !== store.getProfile().email) return { ok: false, error: 'Счета принадлежат другому профилю (' + bank.userEmail + '). Операции недоступны.' };
     return { ok: true };
 }
 
@@ -87,9 +82,7 @@ function buildNextBankState(type, amount, orderId = null) {
         case TX_TYPES.PAYMENT_CREDIT: {
             interest = calcCreditInterest(amount);
             const growth = amount + interest;
-            if (growth > limit - debt) {
-                return { ok: false, error: `Недостаточно доступного кредита: с процентами нужно ${growth} ₽ (проценты ${interest} ₽), доступно ${limit - debt} ₽.` };
-            }
+            if (growth > limit - debt) return { ok: false, error: `Недостаточно доступного кредита: с процентами нужно ${growth} ₽ (проценты ${interest} ₽), доступно ${limit - debt} ₽.` };
             newDebt = debt + growth;
             if (type === TX_TYPES.CREDIT_TO_DEBIT) newDebit = debit + amount;
             break;
