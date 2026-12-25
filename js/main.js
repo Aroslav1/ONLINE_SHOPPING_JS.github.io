@@ -1,13 +1,49 @@
-import * as store from './store.js';
-import * as catalog from './catalog.js';
-import * as cart from './cart.js';
-import * as account from './account.js';
-import * as orders from './orders.js';
-import * as bank from './bank.js';
-import * as admin from './admin.js';
-import * as analytics from './analytics.js';
-import * as ui from './ui.js';
-import { parseId } from './validators.js';
+let store, catalog, cart, account, orders, bank, admin, analytics, ui, parseId;
+
+const REQUIRED = [
+    'js/main.js', 'js/ui.js', 'js/constants.js', 'js/validators.js', 'js/storage.js', 'js/store.js',
+    'js/catalog.js', 'js/cart.js', 'js/account.js', 'js/orders.js', 'js/bank.js', 'js/admin.js', 'js/analytics.js',
+    'js/components/base.js', 'js/components/shop.js', 'js/components/bank-admin.js', 'js/components/shell.js',
+    'js/pages/catalog.js', 'js/pages/cart.js', 'js/pages/account.js', 'js/pages/orders.js',
+    'js/pages/bank.js', 'js/pages/admin.js', 'js/pages/analytics.js',
+    'styles/main.css', 'catalog.json'
+];
+
+function fatal(err) {
+    const main = document.getElementById('app-main');
+    const header = document.getElementById('app-header');
+    if (header && !header.childElementCount) {
+        const h1 = document.createElement('h1');
+        h1.textContent = 'Online Shopping v9.0';
+        header.replaceChildren(h1);
+    }
+    const box = document.createElement('section');
+    box.classList.add('boot-error');
+    const h2 = document.createElement('h2');
+    h2.textContent = 'Приложение не запустилось';
+    const p = document.createElement('p');
+    p.classList.add('error');
+    p.textContent = String((err && err.message) || err);
+    const hint = document.createElement('p');
+    hint.textContent = 'Обычно причина: не создан один из файлов, опечатка в имени или регистре (Base.js ≠ base.js), либо проект открыт как file:// вместо Live Server. Проверьте список ниже и Console → Network.';
+    const ul = document.createElement('ul');
+    ul.classList.add('boot-files');
+    REQUIRED.forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.append(li); });
+    box.append(h2, p, hint, ul);
+    if (main) main.replaceChildren(box);
+    else document.body.append(box);
+}
+
+async function loadModules() {
+    const [s, ca, ct, ac, or, ba, ad, an, u, v] = await Promise.all([
+        import('./store.js'), import('./catalog.js'), import('./cart.js'),
+        import('./account.js'), import('./orders.js'), import('./bank.js'),
+        import('./admin.js'), import('./analytics.js'), import('./ui.js'),
+        import('./validators.js')
+    ]);
+    store = s; catalog = ca; cart = ct; account = ac; orders = or;
+    bank = ba; admin = ad; analytics = an; ui = u; parseId = v.parseId;
+}
 
 function renderNav() {
     const profile = store.getProfile();
@@ -127,6 +163,18 @@ function afterLogin() {
     else if (!r.ok) ui.showMessage(r.error);
 }
 
+function bankOp(inputId, errorId, operation, successText) {
+    ui.hideError(errorId);
+    const el = document.getElementById(inputId);
+    const r = operation(el ? el.value : '');
+    if (!r.ok) { ui.showFormError(errorId, r.error); return; }
+    if (el) el.value = '';
+    renderAll();
+    ui.showMessage(successText(r));
+}
+
+function inputValue(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+
 const actions = {
     onNav(sectionId, navId) {
         if (sectionId === 'section-history' || sectionId === 'section-bank') {
@@ -142,9 +190,9 @@ const actions = {
     },
     onSelectCategory(cat) { store.setFilters({ currentCategory: cat }); renderCatalogSection(); },
     onApplyFilters() {
-        const search = document.getElementById('search-input').value.trim();
-        const minRaw = document.getElementById('min-price').value.trim();
-        const maxRaw = document.getElementById('max-price').value.trim();
+        const search = inputValue('search-input').trim();
+        const minRaw = inputValue('min-price').trim();
+        const maxRaw = inputValue('max-price').trim();
         let min = null, max = null;
         if (minRaw !== '') { min = Number(minRaw); if (!Number.isFinite(min) || min < 0) { ui.showMessage('Минимальная цена должна быть неотрицательным числом.'); return; } }
         if (maxRaw !== '') { max = Number(maxRaw); if (!Number.isFinite(max) || max < 0) { ui.showMessage('Максимальная цена должна быть неотрицательным числом.'); return; } }
@@ -154,14 +202,12 @@ const actions = {
     },
     onResetFilters() {
         store.setFilters({ currentCategory: 'all', currentSearch: '', currentMinPrice: null, currentMaxPrice: null, currentSort: null });
-        document.getElementById('search-input').value = '';
-        document.getElementById('min-price').value = '';
-        document.getElementById('max-price').value = '';
+        ['search-input', 'min-price', 'max-price'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         renderCatalogSection();
     },
     onSort(dir) { store.setFilters({ currentSort: dir }); renderCatalogSection(); },
     onShowDetail() {
-        const parsed = parseId(document.getElementById('detail-id').value);
+        const parsed = parseId(inputValue('detail-id'));
         if (!parsed.ok) { ui.showMessage(parsed.error); return; }
         const product = catalog.getActiveProducts().find(p => p.id === parsed.value);
         if (!product) {
@@ -212,7 +258,7 @@ const actions = {
     },
     onRegister() {
         ui.hideError('register-error');
-        const r = account.register(document.getElementById('reg-name').value, document.getElementById('reg-email').value);
+        const r = account.register(inputValue('reg-name'), inputValue('reg-email'));
         if (!r.ok) { ui.showFormError('register-error', r.error); return; }
         afterLogin();
         ui.showMessage('Регистрация успешна! Добро пожаловать, ' + r.name + '.');
@@ -220,7 +266,7 @@ const actions = {
     },
     onLogin() {
         ui.hideError('login-error');
-        const r = account.login(document.getElementById('login-email').value);
+        const r = account.login(inputValue('login-email'));
         if (!r.ok) { ui.showFormError('login-error', r.error); return; }
         afterLogin();
         ui.showMessage('Вход выполнен. Добро пожаловать, ' + r.name + '!');
@@ -230,7 +276,7 @@ const actions = {
         account.logout();
         renderAll();
         const personal = ['section-bank', 'section-history', 'section-account', 'section-admin-products', 'section-admin-categories', 'section-admin-orders', 'section-admin-analytics'];
-        if (personal.some(id => !document.getElementById(id).classList.contains('hidden'))) goTo('section-catalog', 'nav-catalog');
+        if (personal.some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); })) goTo('section-catalog', 'nav-catalog');
         ui.showMessage('Вы вышли из аккаунта.');
     },
     onToggleAdmin() {
@@ -323,33 +369,34 @@ const actions = {
     }
 };
 
-function bankOp(inputId, errorId, operation, successText) {
-    ui.hideError(errorId);
-    const r = operation(document.getElementById(inputId).value);
-    if (!r.ok) { ui.showFormError(errorId, r.error); return; }
-    document.getElementById(inputId).value = '';
-    renderAll();
-    ui.showMessage(successText(r));
-}
-
-async function init() {
-    store.loadAll();
-    if (store.getCatalog() === null && !store.getErrors().catalog) {
-        const base = await catalog.fetchBaseProducts();
-        store.ensureInitialCatalog(base.ok ? base.base : null);
-        if (!base.ok) ui.showMessage(base.error);
+async function boot() {
+    try {
+        await loadModules();
+    } catch (err) {
+        fatal(err);
+        return;
     }
-    ui.init(actions);
-    renderAll();
-    goTo('section-catalog', 'nav-catalog');
-    account.initGoogle(
-        (isNewUser) => {
-            afterLogin();
-            const name = store.getProfile().name;
-            ui.showMessage(isNewUser ? 'Регистрация через Google выполнена! Добро пожаловать, ' + name + '.' : 'Вход через Google выполнен. Добро пожаловать, ' + name + '!');
-        },
-        (err) => ui.showFormError('google-auth-error', err)
-    );
+    try {
+        store.loadAll();
+        ui.init(actions);
+        if (store.getCatalog() === null && !store.getErrors().catalog) {
+            const base = await catalog.fetchBaseProducts();
+            store.ensureInitialCatalog(base.ok ? base.base : null);
+            if (!base.ok) ui.showMessage(base.error);
+        }
+        renderAll();
+        goTo('section-catalog', 'nav-catalog');
+        account.initGoogle(
+            (isNewUser) => {
+                afterLogin();
+                const name = store.getProfile().name;
+                ui.showMessage(isNewUser ? 'Регистрация через Google выполнена! Добро пожаловать, ' + name + '.' : 'Вход через Google выполнен. Добро пожаловать, ' + name + '!');
+            },
+            (err) => ui.showFormError('google-auth-error', err)
+        );
+    } catch (err) {
+        fatal(err);
+    }
 }
 
-init();
+boot();
