@@ -51,12 +51,12 @@ export function CartItem({ item, product }, { onPlus, onMinus, onRemove }) {
 export function CartSummary(totals, { onClear, onCheckout }) {
     const box = document.createElement('div');
     box.classList.add('cart-summary');
-    const mk = (label, id, val) => {
+    const mk = (label, id, v) => {
         const s = document.createElement('span');
         s.textContent = label + ': ';
         const st = document.createElement('strong');
         st.id = id;
-        st.textContent = val;
+        st.textContent = v;
         s.append(st);
         return s;
     };
@@ -114,7 +114,7 @@ export function OrderCard(vm, { onPay = null, onStageApply = null, admin = false
         stages.forEach(s => {
             const opt = document.createElement('option');
             opt.value = s;
-            opt.textContent = s + ' — ' + stageLabels[s];
+            opt.textContent = s + ' — ' + (stageLabels[s] || s);
             if (s === stage) opt.selected = true;
             sel.append(opt);
         });
